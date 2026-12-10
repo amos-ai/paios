@@ -1,5 +1,6 @@
 package dev.paios.common;
 
+import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -33,6 +34,11 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(ResourceNotFoundException.class)
     ProblemDetail handleNotFound(ResourceNotFoundException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
+    }
+
+    @ExceptionHandler(InvalidFieldException.class)
+    ProblemDetail handleInvalidField(InvalidFieldException ex) {
+        return validationProblem(Map.of(ex.field(), ex.getMessage()));
     }
 
     /** Last resort: log the cause, but never send internals to the client. */
@@ -69,6 +75,9 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     private static String expected(Class<?> type) {
+        if (type == LocalDate.class) {
+            return "must be a date (YYYY-MM-DD)";
+        }
         if (type == null || !type.isEnum()) {
             return "has the wrong type";
         }
@@ -79,8 +88,12 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     private ResponseEntity<Object> validationFailed(Exception ex, Map<String, String> errors,
             HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        return handleExceptionInternal(ex, validationProblem(errors), headers, status, request);
+    }
+
+    private static ProblemDetail validationProblem(Map<String, String> errors) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Validation failed");
         problem.setProperty("errors", errors);
-        return handleExceptionInternal(ex, problem, headers, status, request);
+        return problem;
     }
 }
