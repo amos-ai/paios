@@ -12,6 +12,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -41,5 +42,16 @@ class ProjectController {
     @GetMapping("/{id}")
     ProjectResponse get(@PathVariable long id) {
         return service.get(id);
+    }
+
+    @PutMapping("/{id}")
+    ProjectResponse update(@PathVariable long id, @Valid @RequestBody ProjectRequest request) {
+        return service.update(id, request);
+    }
+
+    /** PUT, not a bodyless POST, so another website cannot trigger it: PUT needs a CORS preflight. */
+    @PutMapping("/{id}/archive")
+    ProjectResponse archive(@PathVariable long id) {
+        return service.archive(id);
     }
 }

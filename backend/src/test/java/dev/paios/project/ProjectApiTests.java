@@ -3,6 +3,7 @@ package dev.paios.project;
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -129,6 +130,61 @@ class ProjectApiTests {
     @Test
     void unknownStatusFilterIsRejected() throws Exception {
         mvc.perform(get("/api/projects?status=NOPE")).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void updateReplacesTheWholeProject() throws Exception {
+        int id = createProject();
+
+        putJson(id, """
+                {"name":"Renamed","category":"RESTOS","priority":"LOW","status":"ON_HOLD"}""")
+                .andExpect(status().isOk());
+        flushAndClear();
+
+        mvc.perform(get("/api/projects/{id}", id))
+                .andExpect(jsonPath("$.name").value("Renamed"))
+                .andExpect(jsonPath("$.category").value("RESTOS"))
+                .andExpect(jsonPath("$.priority").value("LOW"))
+                .andExpect(jsonPath("$.status").value("ON_HOLD"))
+                .andExpect(jsonPath("$.objective").isEmpty());
+    }
+
+    @Test
+    void invalidUpdateIsRejected() throws Exception {
+        int id = createProject();
+
+        putJson(id, VALID.replace("HIGH", "URGENT"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.priority").isNotEmpty());
+    }
+
+    @Test
+    void archivesAndRestores() throws Exception {
+        int id = createProject();
+
+        mvc.perform(put("/api/projects/{id}/archive", id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("ARCHIVED"));
+        mvc.perform(put("/api/projects/{id}/archive", id)).andExpect(status().isOk());
+        flushAndClear();
+        mvc.perform(get("/api/projects/{id}", id)).andExpect(jsonPath("$.status").value("ARCHIVED"));
+
+        putJson(id, VALID).andExpect(jsonPath("$.status").value("ACTIVE"));
+    }
+
+    @Test
+    void updatingOrArchivingAnUnknownIdIsNotFound() throws Exception {
+        putJson(Long.MAX_VALUE, VALID).andExpect(status().isNotFound());
+        mvc.perform(put("/api/projects/{id}/archive", Long.MAX_VALUE)).andExpect(status().isNotFound());
+    }
+
+    private int createProject() throws Exception {
+        String body = postJson(VALID).andReturn().getResponse().getContentAsString();
+        return JsonPath.read(body, "$.id");
+    }
+
+    private ResultActions putJson(long id, String json) throws Exception {
+        return mvc.perform(put("/api/projects/{id}", id).contentType(MediaType.APPLICATION_JSON).content(json));
     }
 
     private ResultActions postJson(String json) throws Exception {
