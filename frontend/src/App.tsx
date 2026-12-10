@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { isBackendUp } from './api/health.ts'
+import ProjectsPage from './features/projects/ProjectsPage.tsx'
 
 export default function App() {
   const [up, setUp] = useState<boolean | null>(null)
@@ -14,6 +15,7 @@ export default function App() {
       <p role="status" className="mt-2 text-slate-600">
         {up === null ? 'Checking backend…' : up ? 'Backend is up' : 'Backend is unreachable'}
       </p>
+      <ProjectsPage />
     </main>
   )
 }

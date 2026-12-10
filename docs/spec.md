@@ -16,6 +16,8 @@ PAIOS is a single-user productivity app that tracks projects and tasks and produ
 | 3 | RestOS | Discovery and validation work, fills spare capacity |
 | – | Trading | Never competes for focus. Listed separately as commitments |
 
+An "area" is a project's `category`.
+
 **Key decision: code decides the order, Claude explains it.** A prompt saying "respect this hierarchy" is a request, not a guarantee, and you cannot unit-test it. So Java picks the focus items, and Claude writes the reasoning, next actions and risks. Claude may flag that it disagrees with the order, but cannot change it. The trade-off is a less free-form AI, in exchange for predictable, testable behaviour and a dashboard that still works when the API is down.
 
 **Proposed focus policy (3 slots), please check this one**
@@ -49,7 +51,7 @@ Spring Boot modular monolith (bound to 127.0.0.1)
 | Package by feature | A change stays in one folder | Top-level `controllers/`, `services/` |
 | Official `anthropic-java` SDK | Typed structured outputs, retries | Hand-written HTTP |
 | Real PostgreSQL in tests (`paios_test` database) | Same behaviour as the app | H2 (differs), Testcontainers (needs Docker) |
-| TanStack Query, React Router | Server state and routing without a state store | Redux |
+| TanStack Query, React Router (from M2 or M3) | Server state and routing without a state store. M1 is one screen, so neither is installed yet | Redux |
 | No login, localhost only | One user, one machine | Spring Security (required before any deployment) |
 
 ### AI integration
@@ -86,11 +88,10 @@ Without recurring tasks, trading commitments are entered as dated tasks. Recurre
 projects
   id            bigint identity PK
   name          varchar(120) not null
-  description   text
-  area          varchar(30)  not null  -- SOFTWARE_ENGINEERING | WEBSITE_BUSINESS | RESTOS | TRADING
+  category      varchar(30)  not null  -- SOFTWARE_ENGINEERING | WEBSITE_BUSINESS | RESTOS | TRADING
   status        varchar(20)  not null  -- PLANNED | ACTIVE | ON_HOLD | COMPLETED | ARCHIVED
   priority      varchar(10)  not null  -- HIGH | MEDIUM | LOW
-  target_date   date
+  objective     varchar(2000)
   created_at, updated_at  timestamptz not null
 
 tasks
@@ -122,8 +123,9 @@ daily_briefings
 
 | Method | Path | Purpose |
 |---|---|---|
-| GET, POST | `/api/projects` | List (`?area=&status=`), create |
-| GET, PUT, DELETE | `/api/projects/{id}` | Read, replace, delete (409 if it has tasks) |
+| GET, POST | `/api/projects` | List (`?status=`, archived hidden by default), create |
+| GET, PUT | `/api/projects/{id}` | Read, replace |
+| PUT | `/api/projects/{id}/archive` | Archive. Projects are not deleted |
 | GET, POST | `/api/tasks` | List (`?projectId=&status=&dueBefore=`), create |
 | GET, PUT, DELETE | `/api/tasks/{id}` | Read, replace, delete |
 | PATCH | `/api/tasks/{id}/status` | Quick status change |

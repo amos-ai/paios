@@ -13,6 +13,11 @@ spring:
     hibernate:
       # Flyway owns the schema; Hibernate only checks that entities match it.
       ddl-auto: validate
+  jackson:
+    datatype:
+      enum:
+        # Otherwise "priority": 0 would silently mean the first value.
+        fail-on-numbers-for-enums: true
   mvc:
     problemdetails:
       enabled: true

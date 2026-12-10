@@ -1,11 +1,15 @@
 import { render, screen } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import App from './App.tsx'
+import { stubApi } from './test/projects.ts'
 
 afterEach(() => vi.unstubAllGlobals())
 
 test('shows that the backend is up', async () => {
-  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ status: 'UP' })))
+  stubApi({
+    'GET /actuator/health': () => Response.json({ status: 'UP' }),
+    'GET /api/projects': () => Response.json([]),
+  })
 
   render(<App />)
 
