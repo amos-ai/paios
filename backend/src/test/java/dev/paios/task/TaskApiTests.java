@@ -2,8 +2,11 @@ package dev.paios.task;
 
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.startsWith;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -170,6 +173,78 @@ class TaskApiTests {
         mvc.perform(get("/api/tasks/{id}", Long.MAX_VALUE))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.detail").value("Task " + Long.MAX_VALUE + " was not found"));
+    }
+
+    @Test
+    void completesAndReopens() throws Exception {
+        int id = createdId();
+
+        setStatus(id, "DONE").andExpect(status().isOk()).andExpect(jsonPath("$.completedAt").isNotEmpty());
+        flushAndClear();
+        mvc.perform(get("/api/tasks/{id}", id)).andExpect(jsonPath("$.status").value("DONE"));
+
+        setStatus(id, "TODO").andExpect(jsonPath("$.completedAt").isEmpty());
+        flushAndClear();
+        mvc.perform(get("/api/tasks/{id}", id)).andExpect(jsonPath("$.completedAt").isEmpty());
+    }
+
+    @Test
+    void updateReplacesTheWholeTask() throws Exception {
+        int id = createdId();
+        long other = project("Other project", ProjectStatus.PLANNED);
+
+        putJson(id, """
+                {"projectId":%d,"title":"Renamed","priority":"LOW","status":"DONE"}""".formatted(other))
+                .andExpect(status().isOk());
+        flushAndClear();
+
+        mvc.perform(get("/api/tasks/{id}", id))
+                .andExpect(jsonPath("$.projectName").value("Other project"))
+                .andExpect(jsonPath("$.title").value("Renamed"))
+                .andExpect(jsonPath("$.description").isEmpty())
+                .andExpect(jsonPath("$.dueDate").isEmpty())
+                .andExpect(jsonPath("$.completedAt").isNotEmpty());
+    }
+
+    @Test
+    void invalidUpdateAndStatusAreRejected() throws Exception {
+        int id = createdId();
+
+        putJson(id, valid().replace("HIGH", "URGENT")).andExpect(jsonPath("$.errors.priority").isNotEmpty());
+        setStatus(id, "LATER").andExpect(jsonPath("$.errors.status").isNotEmpty());
+        mvc.perform(patch("/api/tasks/{id}/status", id).contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(jsonPath("$.errors.status").value("must not be null"));
+    }
+
+    @Test
+    void deletesATask() throws Exception {
+        int id = createdId();
+
+        mvc.perform(delete("/api/tasks/{id}", id)).andExpect(status().isNoContent());
+        flushAndClear();
+
+        mvc.perform(get("/api/tasks/{id}", id)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void changingAnUnknownTaskIsNotFound() throws Exception {
+        putJson(Long.MAX_VALUE, valid()).andExpect(status().isNotFound());
+        setStatus(Long.MAX_VALUE, "DONE").andExpect(status().isNotFound());
+        mvc.perform(delete("/api/tasks/{id}", Long.MAX_VALUE)).andExpect(status().isNotFound());
+    }
+
+    private int createdId() throws Exception {
+        String body = postJson(valid()).andReturn().getResponse().getContentAsString();
+        return JsonPath.read(body, "$.id");
+    }
+
+    private ResultActions putJson(long id, String json) throws Exception {
+        return mvc.perform(put("/api/tasks/{id}", id).contentType(MediaType.APPLICATION_JSON).content(json));
+    }
+
+    private ResultActions setStatus(long id, String status) throws Exception {
+        return mvc.perform(patch("/api/tasks/{id}/status", id).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"status\":\"" + status + "\"}"));
     }
 
     private long project(String name, ProjectStatus status) {
