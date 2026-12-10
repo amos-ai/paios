@@ -2,14 +2,17 @@ import type { Project } from '../../api/projects.ts'
 import Badge from '../../components/Badge.tsx'
 import { CATEGORY_LABELS, PRIORITY_LABELS, PRIORITY_TONES, STATUS_LABELS, STATUS_TONES } from './labels.ts'
 
+const BUTTON = 'rounded border border-slate-300 px-3 py-1 text-sm hover:bg-slate-50 disabled:opacity-50'
+
 interface Props {
   projects: Project[]
   /** The project currently being archived, if any. */
   archivingId: number | null
+  onEdit: (project: Project) => void
   onArchive: (project: Project) => void
 }
 
-export default function ProjectList({ projects, archivingId, onArchive }: Props) {
+export default function ProjectList({ projects, archivingId, onEdit, onArchive }: Props) {
   return (
     <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200">
       {projects.map((project) => (
@@ -25,17 +28,27 @@ export default function ProjectList({ projects, archivingId, onArchive }: Props)
               <p className="mt-2 text-sm break-words whitespace-pre-line text-slate-700">{project.objective}</p>
             )}
           </div>
-          {project.status !== 'ARCHIVED' && (
+          <div className="flex gap-2">
             <button
               type="button"
-              className="rounded border border-slate-300 px-3 py-1 text-sm hover:bg-slate-50 disabled:opacity-50"
-              aria-label={`Archive ${project.name}`}
-              disabled={archivingId === project.id}
-              onClick={() => onArchive(project)}
+              className={BUTTON}
+              aria-label={`Edit ${project.name}`}
+              onClick={() => onEdit(project)}
             >
-              Archive
+              Edit
             </button>
-          )}
+            {project.status !== 'ARCHIVED' && (
+              <button
+                type="button"
+                className={BUTTON}
+                aria-label={`Archive ${project.name}`}
+                disabled={archivingId === project.id}
+                onClick={() => onArchive(project)}
+              >
+                Archive
+              </button>
+            )}
+          </div>
         </li>
       ))}
     </ul>

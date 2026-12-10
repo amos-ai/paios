@@ -85,3 +85,41 @@ test('says when archiving fails and keeps the project', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent('Could not archive Portfolio')
   expect(screen.getByRole('heading', { name: 'Portfolio' })).toBeInTheDocument()
 })
+
+test('creates a project and shows it in the list', async () => {
+  let projects: unknown[] = []
+  stubApi({
+    'GET /api/projects': () => Response.json(projects),
+    'POST /api/projects': () => {
+      projects = [project()]
+      return Response.json(project(), { status: 201 })
+    },
+  })
+
+  render(<ProjectsPage />)
+  await screen.findByText('No projects yet.')
+  fireEvent.click(screen.getByRole('button', { name: 'New project' }))
+  const form = within(screen.getByRole('form', { name: 'New project' }))
+  fireEvent.change(form.getByLabelText('Name'), { target: { value: 'Portfolio' } })
+  fireEvent.change(form.getByLabelText('Category'), { target: { value: 'SOFTWARE_ENGINEERING' } })
+  fireEvent.change(form.getByLabelText('Priority'), { target: { value: 'HIGH' } })
+  fireEvent.change(form.getByLabelText('Status'), { target: { value: 'ACTIVE' } })
+  fireEvent.click(form.getByRole('button', { name: 'Create project' }))
+
+  expect(await screen.findByRole('heading', { name: 'Portfolio' })).toBeInTheDocument()
+  expect(screen.queryByRole('form')).not.toBeInTheDocument()
+})
+
+test('closes the edit form when its project is archived', async () => {
+  stubApi({
+    'GET /api/projects': () => Response.json([project()]),
+    'PUT /api/projects/1/archive': () => Response.json(project({ status: 'ARCHIVED' })),
+  })
+
+  render(<ProjectsPage />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit Portfolio' }))
+  expect(screen.getByRole('form', { name: 'Edit Portfolio' })).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Archive Portfolio' }))
+
+  await vi.waitFor(() => expect(screen.queryByRole('form')).not.toBeInTheDocument())
+})
