@@ -1,0 +1,216 @@
+# PAIOS: MVP Technical Specification
+
+## Context
+PAIOS is a single-user productivity app that tracks projects and tasks and produces an AI daily briefing that respects a fixed priority hierarchy. This spec is for approval before any code is written.
+
+**Found on this machine:** `/Users/shadrak/paios` is an empty Git repo. Java 25, Maven 3.10.2, Node 24 and Homebrew are installed. PostgreSQL 18 is in `/Applications`, but `psql` is not on the PATH and I haven't confirmed the server runs. Docker is not installed.
+
+## 1. Requirements analysis
+
+**The core idea:** the value is not CRUD or the AI call. It is that recommendations reliably follow your priorities.
+
+| Rank | Area | How it is treated |
+|---|---|---|
+| 1 | Software Engineering (first developer job) | Always takes the top focus slot when it has open work |
+| 2 | Premium Website Business | Gets a reserved slot |
+| 3 | RestOS | Discovery and validation work, fills spare capacity |
+| – | Trading | Never competes for focus. Listed separately as commitments |
+
+**Key decision: code decides the order, Claude explains it.** A prompt saying "respect this hierarchy" is a request, not a guarantee, and you cannot unit-test it. So Java picks the focus items, and Claude writes the reasoning, next actions and risks. Claude may flag that it disagrees with the order, but cannot change it. The trade-off is a less free-form AI, in exchange for predictable, testable behaviour and a dashboard that still works when the API is down.
+
+**Proposed focus policy (3 slots), please check this one**
+- Candidates: `TODO` or `IN_PROGRESS` tasks in `ACTIVE` projects, excluding Trading.
+- Sort order within an area: overdue or due today, project priority, task priority, due date, id.
+- Slot 1: best task from the highest-ranked area with work (normally Software Engineering).
+- Slot 2: an overdue or due-today task from a lower area, otherwise the next Software Engineering task.
+- Slot 3: best remaining Website Business task, so the secondary priority is not starved.
+- Any slot that cannot be filled falls through to the next candidate by area rank.
+
+## 2. Architecture
+
+```
+React SPA (Vite dev proxy /api)
+        | REST/JSON
+Spring Boot modular monolith (bound to 127.0.0.1)
+  project | task | dashboard | priority | briefing
+        |                                  |
+   PostgreSQL                      AiClient -> Claude API
+```
+
+- Each module has controller, service and repository. Modules call each other through services, never another module's repository.
+- `priority` is plain Java with no Spring or database code, so it is quick to test exhaustively.
+- `AiClient` is the one interface I add on purpose: tests substitute a fake and never spend money.
+- A `Clock` bean and a configured timezone define "today", so date logic is testable.
+
+| Decision | Why | Not chosen |
+|---|---|---|
+| Spring Boot 4.2, Java 25 | Current release, matches your JDK | Boot 3.x |
+| Flyway (addition to your stack) | Versioned, reviewable schema | Hibernate `ddl-auto` |
+| Package by feature | A change stays in one folder | Top-level `controllers/`, `services/` |
+| Official `anthropic-java` SDK | Typed structured outputs, retries | Hand-written HTTP |
+| Real PostgreSQL in tests (`paios_test` database) | Same behaviour as the app | H2 (differs), Testcontainers (needs Docker) |
+| TanStack Query, React Router | Server state and routing without a state store | Redux |
+| No login, localhost only | One user, one machine | Spring Security (required before any deployment) |
+
+### AI integration
+- **Model:** `claude-opus-5-5`, effort `medium`, both configurable by environment variable.
+- **Cost estimate** (about 4k input and 3k output tokens per briefing, to be measured):
+
+| Model | $/1M in / out | Per briefing | 30 briefings |
+|---|---|---|---|
+| Opus 5.5 (recommended) | 4 / 20 | ~$0.08 | ~$2.30 |
+| Sonnet 5.5 | 2 / 10 | ~$0.04 | ~$1.15 |
+| Haiku 5.5 | 0.10 / 0.50 | <$0.01 | ~$0.06 |
+
+- **Structured output:** the SDK derives a JSON schema from a Java record:
+  `BriefingContent { summary, focus[{taskId, reason, nextAction}], risks[], concerns[] }`
+- **Validation after the call:** focus task ids must match the ones Java chose, in the same order. Refusals, truncation and invalid output are errors and are not saved.
+- **Refusal fallback:** enable the API's server-side fallback. I will verify it works together with structured output in M4.
+- **Limits:** explicit timeout, one retry, maximum 5 generations a day.
+- **No** chat, streaming, tool use or agents in the MVP.
+- API usage is billed through a Claude Console account, separate from a claude.ai subscription.
+
+## 3. MVP scope
+
+**In:** project and task CRUD, statuses and priorities, due dates, dashboard, focus policy, daily briefing with history.
+
+**"AI Chief of Staff" in the MVP means the daily briefing.** No chat.
+
+**Out:** authentication, deployment, goals module, recurring tasks, calendar and email integration, notifications, scheduled generation, progress analytics, trading data or advice.
+
+Without recurring tasks, trading commitments are entered as dated tasks. Recurrence is the first thing I would add after the MVP.
+
+## 4. Database schema
+
+```
+projects
+  id            bigint identity PK
+  name          varchar(120) not null
+  description   text
+  area          varchar(30)  not null  -- SOFTWARE_ENGINEERING | WEBSITE_BUSINESS | RESTOS | TRADING
+  status        varchar(20)  not null  -- PLANNED | ACTIVE | ON_HOLD | COMPLETED | ARCHIVED
+  priority      varchar(10)  not null  -- HIGH | MEDIUM | LOW
+  target_date   date
+  created_at, updated_at  timestamptz not null
+
+tasks
+  id            bigint identity PK
+  project_id    bigint not null FK -> projects ON DELETE RESTRICT
+  title         varchar(200) not null
+  description   text
+  status        varchar(20)  not null  -- TODO | IN_PROGRESS | BLOCKED | DONE
+  priority      varchar(10)  not null
+  due_date      date
+  completed_at  timestamptz
+  created_at, updated_at  timestamptz not null
+  index (project_id), index (status, due_date)
+
+daily_briefings
+  id             bigint identity PK
+  briefing_date  date not null (indexed)
+  content        jsonb not null
+  input_snapshot jsonb not null   -- exactly what was sent, for debugging
+  model          varchar(60) not null
+  input_tokens, output_tokens  int not null
+  created_at     timestamptz not null
+```
+
+- Area rank lives in code, not the database: there are four fixed areas and the hierarchy is a business rule.
+- Enums are stored as strings with `CHECK` constraints, so reordering a Java enum cannot corrupt data.
+
+## 5. REST API
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET, POST | `/api/projects` | List (`?area=&status=`), create |
+| GET, PUT, DELETE | `/api/projects/{id}` | Read, replace, delete (409 if it has tasks) |
+| GET, POST | `/api/tasks` | List (`?projectId=&status=&dueBefore=`), create |
+| GET, PUT, DELETE | `/api/tasks/{id}` | Read, replace, delete |
+| PATCH | `/api/tasks/{id}/status` | Quick status change |
+| GET | `/api/dashboard` | Focus items, overdue, today, trading commitments, counts by area |
+| POST | `/api/briefings` | Generate today's briefing |
+| GET | `/api/briefings/latest` | Latest briefing |
+| GET | `/api/briefings` | History (paged) |
+
+Errors use RFC 9457 `ProblemDetail` from one `@RestControllerAdvice`: 400 validation, 404, 409 conflict, 429 daily cap, 502 AI failure, 503 AI not configured.
+
+## 6. Folder structure
+
+```
+paios/
+  README.md  .gitignore  .env.example
+  docs/spec.md
+  backend/
+    pom.xml
+    src/main/java/dev/paios/
+      PaiosApplication.java
+      common/      # errors, clock, config
+      project/     # Controller, Service, Repository, entity, dto/
+      task/
+      priority/    # FocusPolicy, Area
+      dashboard/
+      briefing/    # + ai/ (AiClient, ClaudeAiClient, PromptBuilder)
+    src/main/resources/  application.yml, db/migration/
+    src/test/java/dev/paios/
+  frontend/
+    src/
+      api/          # typed client and DTO types
+      features/     # dashboard/ projects/ tasks/ briefing/
+      components/   # shared UI
+```
+
+## 7. Security and integration risks
+
+| Risk | Mitigation |
+|---|---|
+| API key leaks | Environment variable, backend only, `.env` ignored from the first commit |
+| Personal or client data sent to Anthropic | Send only the fields needed. Keep client secrets and trading figures out of task text |
+| Personal data in a public portfolio repo | No real data in seeds, fixtures or commits |
+| Unauthenticated API reached by another device or website | Bind to 127.0.0.1, no CORS, check `Host` header, JSON-only writes |
+| Prompt injection through task text | Pass tasks as delimited data, no tools, code owns the ordering, render as plain text |
+| Runaway cost | Daily cap, `max_tokens`, no automatic generation, token counts stored |
+| API outage, rate limit or refusal | Clear error, dashboard and focus list keep working |
+| Slow generation | Timeout and loading state, no database transaction held during the call |
+| Spring Boot 4 uses Jackson 3, the SDK uses Jackson 2 | Keep AI records separate from web DTOs, test serialisation early |
+| Database not ready | Resolve in M0 before anything else |
+
+## 8. Milestones
+
+| # | Deliverable | Done when | Hours |
+|---|---|---|---|
+| M0 | Both skeletons, database, Flyway, error handling | App starts, health check and one test pass | 2-3 |
+| M1 | Projects, backend and UI | Create and edit a project in the browser | 3-4 |
+| M2 | Tasks, backend and UI | Manage tasks and change status | 3-4 |
+| M3 | Focus policy and dashboard | Policy tests cover each rule, dashboard shows focus | 3-4 |
+| M4 | AI briefing | A real briefing is generated, saved and shown | 4-5 |
+| M5 | Hardening | Error states, README, test gaps closed | 3-4 |
+
+Tests are written inside each milestone: JUnit and Mockito for services and policy, Spring Boot integration tests for the API, Vitest with React Testing Library for key components.
+
+## 9. What fits in 48 hours
+
+I assume about 18-22 focused hours across the two days, not 48 hours of work.
+
+- **Day 1:** M0, M1, M2.
+- **Day 2:** M3, M4, then as much of M5 as time allows.
+- **Realistic:** a working local app with CRUD, dashboard and a real AI briefing, with business logic tested and a plain UI.
+- **Not realistic:** polished design, deployment, authentication, broad frontend coverage.
+- **Cut first:** briefing history screen, filters, frontend tests beyond the dashboard and task form.
+
+Time spent reviewing each milestone so you can explain it in interviews is part of that budget. It serves your main priority.
+
+## Verification (after implementation)
+- `cd backend && ./mvnw verify`
+- `cd frontend && npm test && npm run build`
+- Manual run: create one project per area with overdue and future tasks, check the dashboard order against the focus policy, generate a briefing, then unset the API key and confirm the dashboard still works.
+
+## Decisions for you
+Approving the plan accepts these defaults. Tell me any you want changed.
+1. The three-slot focus policy in section 1.
+2. Local only, no login.
+3. Opus 5.5 for briefings.
+4. About 20 focused hours over the 48.
+
+You will also need PostgreSQL running and Claude API access (`ant auth login` or `ANTHROPIC_API_KEY`) before M4. Do not paste a key into chat.
+
+On approval, the first step is saving this spec to `docs/spec.md`, then M0 only, followed by a review with you.

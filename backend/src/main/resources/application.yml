@@ -1,0 +1,33 @@
+spring:
+  application:
+    name: paios
+  config:
+    # Local secrets. Real environment variables take precedence.
+    import: optional:file:../.env[.properties]
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://127.0.0.1:5432/paios}
+    username: ${DB_USERNAME:paios}
+    password: ${DB_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      # Flyway owns the schema; Hibernate only checks that entities match it.
+      ddl-auto: validate
+  mvc:
+    problemdetails:
+      enabled: true
+
+server:
+  # No authentication in the MVP, so never listen on the network.
+  address: 127.0.0.1
+  port: 8080
+
+paios:
+  timezone: ${PAIOS_TIMEZONE:Africa/Accra}
+  allowed-hosts: localhost,127.0.0.1
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
