@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -18,13 +19,16 @@ import dev.paios.common.InvalidFieldException;
 import dev.paios.common.ReasonableDate;
 import dev.paios.common.ResourceNotFoundException;
 import dev.paios.planning.dto.DayResponse;
+import dev.paios.planning.dto.DaySummary;
 import dev.paios.planning.dto.PlanRequest;
 import dev.paios.planning.dto.ReviewRequest;
 import dev.paios.project.ProjectStatus;
+import dev.paios.task.TaskDeleted;
 import dev.paios.task.TaskService;
 import dev.paios.task.TaskStatus;
 import dev.paios.task.dto.TaskResponse;
 
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -54,6 +58,49 @@ public class PlanningService {
         DailyRecord record = records.findById(date).orElse(null);
         List<PlannedTask> rows = planned.findByRecordDateOrderByPositionAscIdAsc(date);
         return toResponse(date, record, rows, tasksOf(rows));
+    }
+
+    /**
+     * Summaries of the days that hold something, newest first. By default the 30 days up to today.
+     * A fixed number of queries, however long the range.
+     */
+    public List<DaySummary> history(LocalDate from, LocalDate to) {
+        LocalDate last = to == null ? currentDate() : to;
+        LocalDate first = from == null ? last.minusDays(29) : from;
+        requireReasonable(last);
+        requireReasonable(first);
+        if (first.isAfter(last)) {
+            throw new InvalidFieldException("from", "must not be after to");
+        }
+        if (first.isBefore(last.minusDays(365))) {
+            throw new InvalidFieldException("from", "must be within 366 days of to");
+        }
+        List<PlannedTask> rows = planned.findByRecordDateBetween(first, last);
+        Map<Long, TaskResponse> byId = tasksOf(rows);
+        Map<LocalDate, List<PlannedTask>> byDate = rows.stream()
+                .collect(Collectors.groupingBy(PlannedTask::getRecordDate));
+        return records.findByRecordDateBetween(first, last).stream()
+                .map(record -> summarise(record, byDate.getOrDefault(record.getRecordDate(), List.of()), byId))
+                .filter(day -> day.planned() > 0 || day.outcomesSet() > 0 || day.reviewed())
+                .sorted(Comparator.comparing(DaySummary::date).reversed())
+                .toList();
+    }
+
+    /**
+     * Runs inside the deleting transaction. History is kept: completed work, and anything on a past
+     * day. Unfinished work planned for today or later is simply dropped from the plan.
+     */
+    @EventListener
+    @Transactional
+    public void taskDeleted(TaskDeleted event) {
+        LocalDate today = currentDate();
+        for (PlannedTask row : planned.findByTaskId(event.id())) {
+            if (event.completedAt() != null || row.getRecordDate().isBefore(today)) {
+                row.remember(event.title(), event.completedAt());
+            } else {
+                planned.delete(row);
+            }
+        }
     }
 
     /** Only today and later. Existing rows are moved rather than replaced, to keep their history. */
@@ -106,6 +153,19 @@ public class PlanningService {
                 .orElseThrow(() -> new ResourceNotFoundException("Outcome", position));
         record.setAchieved(position, achieved, now());
         return get(date);
+    }
+
+    private DaySummary summarise(DailyRecord record, List<PlannedTask> rows, Map<Long, TaskResponse> byId) {
+        int completed = (int) rows.stream()
+                .filter(row -> toItem(row, byId.get(row.getTaskId())).completedOnDay())
+                .count();
+        List<Integer> set = IntStream.rangeClosed(1, DailyRecord.OUTCOMES)
+                .filter(position -> record.outcome(position) != null)
+                .boxed()
+                .toList();
+        int achieved = (int) set.stream().filter(record::achieved).count();
+        return new DaySummary(record.getRecordDate(), rows.size(), completed, set.size(), achieved,
+                record.reviewed());
     }
 
     /** Only newly added tasks are checked: what is already on a plan stays, whatever has happened to it. */

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -30,6 +31,8 @@ import dev.paios.task.dto.TaskResponse;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.mockito.InOrder;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.test.util.ReflectionTestUtils;
 
 class TaskServiceTest {
@@ -40,10 +43,11 @@ class TaskServiceTest {
 
     private final TaskRepository repository = mock(TaskRepository.class);
     private final ProjectService projects = mock(ProjectService.class);
+    private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
     private final TaskService service = service(ZoneOffset.UTC);
 
     private TaskService service(ZoneId zone) {
-        return new TaskService(repository, projects, Clock.fixed(NOW, zone));
+        return new TaskService(repository, projects, Clock.fixed(NOW, zone), events);
     }
 
     @Test
@@ -125,6 +129,18 @@ class TaskServiceTest {
         assertThat(service.update(1, request(10, TaskStatus.DONE)).status()).isEqualTo(TaskStatus.DONE);
         assertThatThrownBy(() -> service.update(1, request(11, TaskStatus.TODO)))
                 .isInstanceOf(InvalidFieldException.class);
+    }
+
+    @Test
+    void announcesADeletionBeforeRemovingTheTask() {
+        Task task = task(1, 10, TaskStatus.DONE);
+        existing(task);
+
+        service.delete(1);
+
+        InOrder order = inOrder(events, repository);
+        order.verify(events).publishEvent(new TaskDeleted(1, "Task", EARLIER));
+        order.verify(repository).delete(task);
     }
 
     @Test

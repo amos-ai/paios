@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -23,10 +24,12 @@ import dev.paios.common.ConflictException;
 import dev.paios.common.InvalidFieldException;
 import dev.paios.common.ResourceNotFoundException;
 import dev.paios.planning.dto.DayResponse;
+import dev.paios.planning.dto.DaySummary;
 import dev.paios.planning.dto.PlanRequest;
 import dev.paios.planning.dto.ReviewRequest;
 import dev.paios.project.Priority;
 import dev.paios.project.ProjectStatus;
+import dev.paios.task.TaskDeleted;
 import dev.paios.task.TaskService;
 import dev.paios.task.TaskStatus;
 import dev.paios.task.dto.TaskResponse;
@@ -187,6 +190,51 @@ class PlanningServiceTest {
                 .isInstanceOf(ResourceNotFoundException.class);
         assertThatThrownBy(() -> service.setAchieved(TODAY, 7, true))
                 .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            // day offset, completed at, kept
+            "-1, , true",
+            "0, , false",
+            "1, , false",
+            "0, 2026-01-15T10:00:00Z, true",
+            "1, 2026-01-15T10:00:00Z, true",
+    })
+    void deletingATaskKeepsHistoryAndClearsUnfinishedPlans(int offset, Instant completedAt, boolean kept) {
+        PlannedTask row = new PlannedTask(TODAY.plusDays(offset), 1, 0);
+        when(planned.findByTaskId(1)).thenReturn(List.of(row));
+
+        service.taskDeleted(new TaskDeleted(1, "Gone", completedAt));
+
+        assertThat(row.getRemovedTitle()).isEqualTo(kept ? "Gone" : null);
+        verify(planned, kept ? never() : times(1)).delete(row);
+    }
+
+    @Test
+    void historySummarisesOnlyDaysThatHoldSomethingNewestFirst() {
+        LocalDate earlier = TODAY.minusDays(2);
+        DailyRecord planOnly = new DailyRecord(earlier, NOW);
+        DailyRecord outcomes = new DailyRecord(TODAY, NOW);
+        outcomes.setOutcomes(List.of("a", "b"), NOW);
+        outcomes.setAchieved(2, true, NOW);
+        DailyRecord empty = new DailyRecord(TODAY.minusDays(1), NOW);
+        when(records.findByRecordDateBetween(TODAY.minusDays(29), TODAY))
+                .thenReturn(List.of(planOnly, empty, outcomes));
+        when(planned.findByRecordDateBetween(TODAY.minusDays(29), TODAY))
+                .thenReturn(List.of(new PlannedTask(earlier, 1, 0), new PlannedTask(earlier, 2, 1)));
+        known(task(1, TaskStatus.DONE, ProjectStatus.ACTIVE, NOW.minusSeconds(86400 * 3)));
+        known(task(2, TaskStatus.TODO, ProjectStatus.ACTIVE, null));
+
+        assertThat(service.history(null, null)).containsExactly(
+                new DaySummary(TODAY, 0, 0, 2, 1, false),
+                new DaySummary(earlier, 2, 1, 0, 0, false));
+    }
+
+    @ParameterizedTest
+    @CsvSource({ "2026-01-16, 2026-01-15", "2025-01-14, 2026-01-15", "1999-01-01, 2026-01-15" })
+    void historyRefusesABackwardsOrOverlongRange(LocalDate from, LocalDate to) {
+        assertThatThrownBy(() -> service.history(from, to)).isInstanceOf(InvalidFieldException.class);
     }
 
     private DailyRecord recordExists(LocalDate date) {

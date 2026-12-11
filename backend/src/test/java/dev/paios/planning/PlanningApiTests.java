@@ -195,6 +195,49 @@ class PlanningApiTests {
         mvc.perform(get("/api/days/{date}", date)).andExpect(status().isBadRequest());
     }
 
+    @Test
+    void deletingATaskDropsItFromTheFutureAndRemembersCompletedWork() throws Exception {
+        plan(today, "[]", first + "," + second);
+        plan(today.plusDays(1), "[]", String.valueOf(second));
+        tasks.changeStatus(first, TaskStatus.DONE);
+
+        tasks.delete(first);
+        tasks.delete(second);
+        flushAndClear();
+
+        day(today)
+                .andExpect(jsonPath("$.tasks[*].title").value(contains("First")))
+                .andExpect(jsonPath("$.tasks[0].removed").value(true))
+                .andExpect(jsonPath("$.completed").value(1));
+        day(today.plusDays(1)).andExpect(jsonPath("$.planned").value(0));
+        // The remembered row survives a later save of the plan.
+        plan(today, "[]", "").andExpect(jsonPath("$.planned").value(1));
+    }
+
+    @Test
+    void historySummarisesSavedDays() throws Exception {
+        plan(today, "[\"Ship it\"]", first + "," + second);
+        review(today.minusDays(3), "{\"lessons\":\"Start earlier\"}");
+        tasks.changeStatus(first, TaskStatus.DONE);
+        flushAndClear();
+
+        mvc.perform(get("/api/days"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].date").value(contains(today.toString(), today.minusDays(3).toString())))
+                .andExpect(jsonPath("$[0].planned").value(2))
+                .andExpect(jsonPath("$[0].completed").value(1))
+                .andExpect(jsonPath("$[0].outcomesSet").value(1))
+                .andExpect(jsonPath("$[1].reviewed").value(true));
+        mvc.perform(get("/api/days?from={from}&to={to}", today, today))
+                .andExpect(jsonPath("$[*].date").value(contains(today.toString())));
+    }
+
+    @ParameterizedTest
+    @CsvSource({ "from=nope", "from=2026-02-01&to=2026-01-01", "from=2020-01-01&to=2026-01-01" })
+    void rejectsABadHistoryRange(String query) throws Exception {
+        mvc.perform(get("/api/days?" + query)).andExpect(status().isBadRequest());
+    }
+
     private long task(String title) {
         return tasks.create(new TaskRequest(projectId, title, null, Priority.LOW, TaskStatus.TODO, null)).id();
     }

@@ -1,9 +1,11 @@
 package dev.paios.planning;
 
 import java.time.LocalDate;
+import java.util.List;
 
 import dev.paios.planning.dto.AchievedRequest;
 import dev.paios.planning.dto.DayResponse;
+import dev.paios.planning.dto.DaySummary;
 import dev.paios.planning.dto.PlanRequest;
 import dev.paios.planning.dto.ReviewRequest;
 
@@ -16,6 +18,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /** Dates in the path are YYYY-MM-DD. Without the explicit format, parsing would depend on the locale. */
@@ -27,6 +30,12 @@ class PlanningController {
 
     PlanningController(PlanningService service) {
         this.service = service;
+    }
+
+    @GetMapping
+    List<DaySummary> history(@RequestParam(required = false) @DateTimeFormat(iso = ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = ISO.DATE) LocalDate to) {
+        return service.history(from, to);
     }
 
     @GetMapping("/today")

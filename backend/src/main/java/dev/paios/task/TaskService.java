@@ -19,6 +19,7 @@ import dev.paios.project.dto.ProjectResponse;
 import dev.paios.task.dto.TaskRequest;
 import dev.paios.task.dto.TaskResponse;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,11 +34,13 @@ public class TaskService {
     private final TaskRepository repository;
     private final ProjectService projects;
     private final Clock clock;
+    private final ApplicationEventPublisher events;
 
-    TaskService(TaskRepository repository, ProjectService projects, Clock clock) {
+    TaskService(TaskRepository repository, ProjectService projects, Clock clock, ApplicationEventPublisher events) {
         this.repository = repository;
         this.projects = projects;
         this.clock = clock;
+        this.events = events;
     }
 
     /**
@@ -108,7 +111,9 @@ public class TaskService {
 
     @Transactional
     public void delete(long id) {
-        repository.delete(find(id));
+        Task task = find(id);
+        events.publishEvent(new TaskDeleted(task.getId(), task.getTitle(), task.getCompletedAt()));
+        repository.delete(task);
     }
 
     private Task find(long id) {
