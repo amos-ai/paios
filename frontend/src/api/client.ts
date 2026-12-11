@@ -37,5 +37,7 @@ export async function request<T>(path: string, method = 'GET', body?: unknown): 
       problem.errors,
     )
   }
+  // 204 No Content, as after a delete, has no body to parse.
+  if (response.status === 204) return undefined as T
   return response.json() as Promise<T>
 }

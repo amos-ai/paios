@@ -1,4 +1,4 @@
-import type { Priority, ProjectCategory, ProjectStatus } from '../../api/projects.ts'
+import type { ProjectCategory, ProjectStatus } from '../../api/projects.ts'
 import type { Tone } from '../../components/Badge.tsx'
 
 export const CATEGORY_LABELS: Record<ProjectCategory, string> = {
@@ -8,24 +8,12 @@ export const CATEGORY_LABELS: Record<ProjectCategory, string> = {
   TRADING: 'Trading',
 }
 
-export const PRIORITY_LABELS: Record<Priority, string> = {
-  HIGH: 'High',
-  MEDIUM: 'Medium',
-  LOW: 'Low',
-}
-
 export const STATUS_LABELS: Record<ProjectStatus, string> = {
   PLANNED: 'Planned',
   ACTIVE: 'Active',
   ON_HOLD: 'On hold',
   COMPLETED: 'Completed',
   ARCHIVED: 'Archived',
-}
-
-export const PRIORITY_TONES: Record<Priority, Tone> = {
-  HIGH: 'red',
-  MEDIUM: 'amber',
-  LOW: 'neutral',
 }
 
 export const STATUS_TONES: Record<ProjectStatus, Tone> = {
