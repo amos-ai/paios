@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { savePlan, type Day } from '../../api/days.ts'
+import type { Task } from '../../api/tasks.ts'
 import { Field, FormPanel } from '../../components/Form.tsx'
 import { BUTTON } from '../../components/styles.ts'
 import { formatDay } from '../../dates.ts'
 import { useSave } from '../../hooks/useSave.ts'
-import type { PlanEntry } from './plan.ts'
+import { toPlanEntry, type PlanEntry } from './plan.ts'
 import TaskPicker from './TaskPicker.tsx'
 
 interface Props {
@@ -20,10 +21,12 @@ export default function PlanEditor({ day, initial, onSaved, onCancel }: Props) {
     [1, 2, 3].map((position) => day.outcomes.find((o) => o.position === position)?.text ?? ''),
   )
   const [entries, setEntries] = useState(initial)
-  const { saving, failure, submit } = useSave(
-    () => savePlan(day.date, { outcomes, taskIds: entries.map((entry) => entry.taskId) }),
-    onSaved,
-  )
+  const [selected, setSelected] = useState<Task | null>(null)
+  const { saving, failure, submit } = useSave(() => {
+    // A task picked in the list counts, even if "Add" was not clicked.
+    const planned = selected ? [...entries, toPlanEntry(selected)] : entries
+    return savePlan(day.date, { outcomes, taskIds: planned.map((entry) => entry.taskId) })
+  }, onSaved)
 
   function move(index: number, by: number) {
     const next = [...entries]
@@ -41,6 +44,10 @@ export default function PlanEditor({ day, initial, onSaved, onCancel }: Props) {
       onSubmit={submit}
       onCancel={onCancel}
     >
+      <p className="text-sm text-slate-600">
+        Outcomes are results in your own words. Tasks are picked from your task list below.
+      </p>
+
       {outcomes.map((text, index) => (
         <Field key={index} label={`Outcome ${index + 1}`}>
           {(control) => (
@@ -100,9 +107,12 @@ export default function PlanEditor({ day, initial, onSaved, onCancel }: Props) {
       <TaskPicker
         chosen={entries.map((entry) => entry.taskId)}
         error={failure?.fieldErrors.taskIds}
-        onAdd={(task) =>
-          setEntries([...entries, { taskId: task.id, title: task.title, projectName: task.projectName }])
-        }
+        selected={selected}
+        onSelect={setSelected}
+        onAdd={(task) => {
+          setEntries([...entries, toPlanEntry(task)])
+          setSelected(null)
+        }}
       />
     </FormPanel>
   )

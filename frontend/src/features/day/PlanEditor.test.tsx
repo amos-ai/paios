@@ -58,6 +58,28 @@ test('adds, reorders and removes tasks and saves the whole plan', async () => {
   expect(sent).toEqual({ outcomes: ['Send applications', 'Ship it', ''], taskIds: [3, 2] })
 })
 
+test('saves a task that was picked but not added', async () => {
+  let sent: unknown
+  stubApi({
+    'GET /api/days/today': () => Response.json(day({ outcomes: [{ position: 1, text: 'Ship it', achieved: false }] })),
+    [OPEN]: () => Response.json([task({ id: 2, title: 'Apply' })]),
+    'PUT /api/days/2026-01-15/plan': (body) => {
+      sent = body
+      return Response.json(day())
+    },
+  })
+
+  render(<DayPage />)
+  expect(await screen.findByText(/click "Edit plan"/)).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Edit plan' }))
+  await screen.findByRole('option', { name: /^Apply/ })
+  fireEvent.change(screen.getByLabelText('Add a task'), { target: { value: '2' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save plan' }))
+
+  await screen.findByRole('button', { name: 'Edit plan' })
+  expect(sent).toEqual({ outcomes: ['Ship it', '', ''], taskIds: [2] })
+})
+
 test('keeps the draft and shows why saving was refused', async () => {
   stubApi({
     'GET /api/days/today': () => Response.json(day({ tasks: [saved()] })),

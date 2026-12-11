@@ -49,7 +49,10 @@ export default function PlanView({ day, busy, onAchieved, onToggle }: Props) {
           Planned tasks
         </h3>
         {day.planned === 0 ? (
-          <p className="text-slate-600">No tasks planned.</p>
+          <p className="text-slate-600">
+            No tasks planned.
+            {day.planEditable && day.outcomes.length > 0 && ' To add tasks from your task list, click "Edit plan".'}
+          </p>
         ) : (
           <>
             <p className="text-sm text-slate-600">

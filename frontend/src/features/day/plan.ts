@@ -1,4 +1,5 @@
 import type { Day, DayItem } from '../../api/days.ts'
+import type { Task } from '../../api/tasks.ts'
 
 /** A task as the plan editor holds it. */
 export interface PlanEntry {
@@ -8,6 +9,10 @@ export interface PlanEntry {
 }
 
 const MAX_TASKS = 50
+
+export function toPlanEntry(task: Task): PlanEntry {
+  return { taskId: task.id, title: task.title, projectName: task.projectName }
+}
 
 function toEntry(item: DayItem): PlanEntry {
   return { taskId: item.taskId!, title: item.title, projectName: item.projectName! }
