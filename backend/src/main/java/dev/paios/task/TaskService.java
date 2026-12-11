@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -57,6 +58,19 @@ public class TaskService {
                 .filter(task -> projectId != null
                         || byId.get(task.getProjectId()).status() != ProjectStatus.ARCHIVED)
                 .sorted(sort.order())
+                .map(task -> toResponse(task, byId.get(task.getProjectId()), today))
+                .toList();
+    }
+
+    /** For other modules. Done tasks and archived projects included; unknown ids are skipped. */
+    public List<TaskResponse> findByIds(Collection<Long> ids) {
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, ProjectResponse> byId = projects.listAll().stream()
+                .collect(Collectors.toMap(ProjectResponse::id, Function.identity()));
+        LocalDate today = today();
+        return repository.findAllById(ids).stream()
                 .map(task -> toResponse(task, byId.get(task.getProjectId()), today))
                 .toList();
     }

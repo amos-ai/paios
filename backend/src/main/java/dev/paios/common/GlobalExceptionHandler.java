@@ -41,6 +41,11 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return validationProblem(Map.of(ex.field(), ex.getMessage()));
     }
 
+    @ExceptionHandler(ConflictException.class)
+    ProblemDetail handleConflict(ConflictException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
     /** Last resort: log the cause, but never send internals to the client. */
     @ExceptionHandler(Exception.class)
     ProblemDetail handleUnexpected(Exception ex) {
