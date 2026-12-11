@@ -40,7 +40,7 @@ export default function App() {
         ))}
       </nav>
       {/* The key gives each date a fresh page, so nothing typed for one day reaches another. */}
-      {route.page === 'day' && <DayPage key={hash} date={route.date} />}
+      {route.page === 'day' && <DayPage key={hash} date={route.date} carry={route.carry} />}
       {route.page === 'projects' && <ProjectsPage />}
       {route.page === 'tasks' && <TasksPage />}
     </main>

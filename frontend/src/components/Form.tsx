@@ -8,7 +8,8 @@ interface PanelProps {
   saving: boolean
   failure?: ApiError
   onSubmit: (event: React.FormEvent) => void
-  onCancel: () => void
+  /** Leave out for a form that cannot be closed. */
+  onCancel?: () => void
   children: React.ReactNode
 }
 
@@ -26,9 +27,11 @@ export function FormPanel({ title, submitLabel, saving, failure, onSubmit, onCan
         <button type="submit" disabled={saving} className={PRIMARY_BUTTON}>
           {saving ? 'Saving…' : submitLabel}
         </button>
-        <button type="button" onClick={onCancel} className={BUTTON}>
-          Cancel
-        </button>
+        {onCancel && (
+          <button type="button" onClick={onCancel} className={BUTTON}>
+            Cancel
+          </button>
+        )}
       </div>
     </form>
   )

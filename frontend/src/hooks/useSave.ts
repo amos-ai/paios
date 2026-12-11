@@ -15,6 +15,8 @@ export function useSave(save: () => Promise<unknown>, onSaved: () => void) {
       onSaved()
     } catch (e) {
       setFailure(e as ApiError)
+    } finally {
+      // Not every form closes after saving, so the button must come back either way.
       setSaving(false)
     }
   }
