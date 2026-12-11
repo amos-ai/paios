@@ -8,11 +8,28 @@ afterEach(() => {
   window.location.hash = ''
 })
 
+const emptyDay = {
+  date: '2026-01-15',
+  today: '2026-01-15',
+  planEditable: true,
+  reviewEditable: true,
+  outcomes: [],
+  tasks: [],
+  review: { accomplishments: null, blockers: null, lessons: null, unfinishedWork: null, reflections: null },
+  planned: 0,
+  completed: 0,
+}
+
+const routes = {
+  'GET /actuator/health': () => Response.json({ status: 'UP' }),
+  'GET /api/days/today': () => Response.json(emptyDay),
+  'GET /api/projects': () => Response.json([]),
+  'GET /api/projects?status=ARCHIVED': () => Response.json([]),
+  'GET /api/tasks?sort=DUE_DATE': () => Response.json([]),
+}
+
 test('shows that the backend is up', async () => {
-  stubApi({
-    'GET /actuator/health': () => Response.json({ status: 'UP' }),
-    'GET /api/projects': () => Response.json([]),
-  })
+  stubApi(routes)
 
   render(<App />)
 
@@ -27,18 +44,16 @@ test('shows that the backend is unreachable', async () => {
   expect(await screen.findByText('Backend is unreachable')).toBeInTheDocument()
 })
 
-test('switches between the projects and tasks pages', async () => {
-  stubApi({
-    'GET /actuator/health': () => Response.json({ status: 'UP' }),
-    'GET /api/projects': () => Response.json([]),
-    'GET /api/projects?status=ARCHIVED': () => Response.json([]),
-    'GET /api/tasks?sort=DUE_DATE': () => Response.json([]),
-  })
+test('starts on today and switches between the pages', async () => {
+  stubApi(routes)
 
   render(<App />)
-  expect(screen.getByRole('heading', { name: 'Projects' })).toBeInTheDocument()
-  fireEvent.click(screen.getByRole('link', { name: 'Tasks' }))
+  expect(await screen.findByRole('heading', { name: /^Today, Thu,? 15 Jan 2026$/ })).toBeInTheDocument()
 
+  fireEvent.click(screen.getByRole('link', { name: 'Projects' }))
+  expect(await screen.findByRole('heading', { name: 'Projects' })).toBeInTheDocument()
+
+  fireEvent.click(screen.getByRole('link', { name: 'Tasks' }))
   expect(await screen.findByRole('heading', { name: 'Tasks' })).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Tasks' })).toHaveAttribute('aria-current', 'page')
 })
