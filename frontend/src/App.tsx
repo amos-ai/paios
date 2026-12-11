@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { isBackendUp } from './api/health.ts'
 import DayPage from './features/day/DayPage.tsx'
+import HistoryPage from './features/history/HistoryPage.tsx'
 import ProjectsPage from './features/projects/ProjectsPage.tsx'
 import TasksPage from './features/tasks/TasksPage.tsx'
 import { useHash } from './hooks/useHash.ts'
@@ -8,6 +9,7 @@ import { parseRoute } from './routes.ts'
 
 const PAGES = [
   { page: 'day', hash: '#today', name: 'Today' },
+  { page: 'history', hash: '#history', name: 'History' },
   { page: 'projects', hash: '#projects', name: 'Projects' },
   { page: 'tasks', hash: '#tasks', name: 'Tasks' },
 ]
@@ -41,6 +43,7 @@ export default function App() {
       </nav>
       {/* The key gives each date a fresh page, so nothing typed for one day reaches another. */}
       {route.page === 'day' && <DayPage key={hash} date={route.date} carry={route.carry} />}
+      {route.page === 'history' && <HistoryPage />}
       {route.page === 'projects' && <ProjectsPage />}
       {route.page === 'tasks' && <TasksPage />}
     </main>

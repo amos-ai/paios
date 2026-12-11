@@ -23,6 +23,7 @@ const emptyDay = {
 const routes = {
   'GET /actuator/health': () => Response.json({ status: 'UP' }),
   'GET /api/days/today': () => Response.json(emptyDay),
+  'GET /api/days?from=2025-12-16&to=2026-01-15': () => Response.json([]),
   'GET /api/projects': () => Response.json([]),
   'GET /api/projects?status=ARCHIVED': () => Response.json([]),
   'GET /api/tasks?sort=DUE_DATE': () => Response.json([]),
@@ -49,6 +50,9 @@ test('starts on today and switches between the pages', async () => {
 
   render(<App />)
   expect(await screen.findByRole('heading', { name: /^Today, Thu,? 15 Jan 2026$/ })).toBeInTheDocument()
+
+  fireEvent.click(screen.getByRole('link', { name: 'History' }))
+  expect(await screen.findByRole('heading', { name: 'History' })).toBeInTheDocument()
 
   fireEvent.click(screen.getByRole('link', { name: 'Projects' }))
   expect(await screen.findByRole('heading', { name: 'Projects' })).toBeInTheDocument()
