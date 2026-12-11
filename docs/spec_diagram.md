@@ -2,7 +2,7 @@
 
 A visual companion to [spec.md](spec.md). If the two disagree, `spec.md` wins.
 
-**Legend**, where a diagram marks progress: solid green = built (M0 to M2), dashed grey = planned.
+**Legend**, where a diagram marks progress: solid green = built (M0 to M3), dashed grey = planned.
 
 ## 1. Priority hierarchy
 
@@ -55,6 +55,7 @@ flowchart TB
     dashboard["dashboard"]
     briefing["briefing"]
     priority["priority<br/>FocusPolicy, Area<br/><i>pure Java</i>"]
+    planning["planning<br/>plans, reviews, history"]
     task["task"]
     project["project"]
     common["common<br/>errors, clock, config, Host filter"]
@@ -66,10 +67,11 @@ flowchart TB
     briefing --> task
     briefing --> project
     task --> project
+    planning --> task
 
     classDef built fill:#dcfce7,stroke:#15803d,color:#14532d
     classDef planned fill:#f1f5f9,stroke:#64748b,color:#0f172a,stroke-dasharray:5 5
-    class common,project,task built
+    class common,project,task,planning built
     class dashboard,briefing,priority planned
 ```
 
@@ -161,11 +163,30 @@ classDiagram
 
 ## 6. Database
 
-`projects` (V1) and `tasks` (V2) exist so far.
+`projects` (V1), `tasks` (V2), `daily_records` and `planned_tasks` (V3) exist so far.
 
 ```mermaid
 erDiagram
     projects ||--o{ tasks : "has (delete restricted)"
+    daily_records ||--o{ planned_tasks : "has (delete cascades)"
+    tasks |o--o{ planned_tasks : "planned as (set null)"
+
+    daily_records {
+        date record_date PK
+        varchar(200) outcome_1_to_3 "each with an achieved flag"
+        varchar(4000) review_fields "five columns"
+        timestamptz created_at "not null"
+        timestamptz updated_at "not null"
+    }
+
+    planned_tasks {
+        bigint id PK "identity"
+        date record_date FK "not null, unique with task_id"
+        bigint task_id FK "null once the task is deleted"
+        int position "not null"
+        varchar removed_title "kept for history"
+        timestamptz removed_completed_at
+    }
 
     projects {
         bigint id PK "identity"
@@ -237,6 +258,9 @@ flowchart LR
     root(["/api"])
     root --> pj["/projects"]
     root --> tk["/tasks"]
+    root --> dy["/days"]
+    dy --> dy1["GET history (from, to)<br/>GET /today, /{date}"]
+    dy --> dy2["/{date}<br/>PUT plan, review, outcomes/{1-3}"]
     root --> db["/dashboard"]
     root --> br["/briefings"]
 
@@ -277,17 +301,18 @@ flowchart LR
     java --> common["common/"]
     java --> project["project/<br/>Controller, Service,<br/>Repository, entity, dto/"]
     java --> task["task/"]
+    java --> planning["planning/"]
     java --> priority["priority/"]
     java --> dashboard["dashboard/"]
     java --> briefing["briefing/<br/>and briefing/ai/"]
 
     fe --> api["api/"]
-    fe --> features["features/<br/>projects, tasks;<br/>later dashboard, briefing"]
+    fe --> features["features/<br/>day, history, projects, tasks;<br/>later dashboard, briefing"]
     fe --> components["components/"]
 
     classDef built fill:#dcfce7,stroke:#15803d,color:#14532d
     classDef planned fill:#f1f5f9,stroke:#64748b,color:#0f172a,stroke-dasharray:5 5
-    class root,docs,scripts,be,fe,java,res,common,api,project,task,features,components built
+    class root,docs,scripts,be,fe,java,res,common,api,project,task,planning,features,components built
     class priority,dashboard,briefing planned
 ```
 
@@ -334,16 +359,17 @@ flowchart LR
     end
     subgraph day2["Day 2"]
         direction LR
-        M3["M3 Focus policy,<br/>dashboard<br/>3-4 h"]
-        M4["M4 AI briefing<br/>4-5 h"]
-        M5["M5 Hardening<br/>3-4 h"]
+        M3["M3 Planning,<br/>reviews<br/>6-8 h<br/><b>built</b>"]
+        M4["M4 Focus policy,<br/>dashboard<br/>3-4 h"]
+        M5["M5 AI briefing<br/>4-5 h"]
+        M6["M6 Hardening<br/>3-4 h"]
     end
-    M0 --> M1 --> M2 --> M3 --> M4 --> M5
+    M0 --> M1 --> M2 --> M3 --> M4 --> M5 --> M6
 
     classDef built fill:#dcfce7,stroke:#15803d,color:#14532d
     classDef planned fill:#f1f5f9,stroke:#64748b,color:#0f172a,stroke-dasharray:5 5
-    class M0,M1,M2 built
-    class M3,M4,M5 planned
+    class M0,M1,M2,M3 built
+    class M4,M5,M6 planned
 ```
 
-About 18-22 focused hours in total. **If time runs short, cut first:** briefing history screen, filters, and frontend tests beyond the dashboard and task form.
+About 24-30 focused hours in total. **If time runs short, cut first:** briefing history screen, filters, and frontend tests beyond the dashboard and task form.
