@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { archiveProject, type Project } from '../../api/projects.ts'
+import { PRIMARY_BUTTON } from '../../components/styles.ts'
 import ProjectForm from './ProjectForm.tsx'
 import ProjectList from './ProjectList.tsx'
 import ProjectSummary from './ProjectSummary.tsx'
@@ -53,7 +54,7 @@ export default function ProjectsPage() {
           </label>
           <button
             type="button"
-            className="rounded bg-slate-900 px-3 py-1 text-sm text-white hover:bg-slate-700"
+            className={PRIMARY_BUTTON}
             onClick={() => setEditing('new')}
           >
             New project

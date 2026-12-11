@@ -2,7 +2,7 @@
 
 A visual companion to [spec.md](spec.md). If the two disagree, `spec.md` wins.
 
-**Legend**, where a diagram marks progress: solid green = built (M0, M1), dashed grey = planned.
+**Legend**, where a diagram marks progress: solid green = built (M0 to M2), dashed grey = planned.
 
 ## 1. Priority hierarchy
 
@@ -69,8 +69,8 @@ flowchart TB
 
     classDef built fill:#dcfce7,stroke:#15803d,color:#14532d
     classDef planned fill:#f1f5f9,stroke:#64748b,color:#0f172a,stroke-dasharray:5 5
-    class common,project built
-    class dashboard,briefing,priority,task planned
+    class common,project,task built
+    class dashboard,briefing,priority planned
 ```
 
 Every module also uses `common`. Inside a module the layers only point downwards:
@@ -161,7 +161,7 @@ classDiagram
 
 ## 6. Database
 
-Only `projects` exists so far (migration V1).
+`projects` (V1) and `tasks` (V2) exist so far.
 
 ```mermaid
 erDiagram
@@ -182,7 +182,7 @@ erDiagram
         bigint id PK "identity"
         bigint project_id FK "not null, indexed"
         varchar(200) title "not null"
-        text description
+        varchar(2000) description
         varchar(20) status "not null, indexed with due_date"
         varchar(10) priority "not null"
         date due_date
@@ -243,7 +243,7 @@ flowchart LR
     pj --> pj1["GET list (status)<br/>POST create"]
     pj --> pj2["/{id}<br/>GET, PUT"]
     pj2 --> pj3["/archive<br/>PUT"]
-    tk --> tk1["GET list (projectId, status, dueBefore)<br/>POST create"]
+    tk --> tk1["GET list (projectId, status, priority, sort)<br/>POST create"]
     tk --> tk2["/{id}<br/>GET, PUT, DELETE"]
     tk2 --> tk3["/status<br/>PATCH"]
     db --> db1["GET focus, overdue, today,<br/>trading commitments, counts by area"]
@@ -282,13 +282,13 @@ flowchart LR
     java --> briefing["briefing/<br/>and briefing/ai/"]
 
     fe --> api["api/"]
-    fe --> features["features/<br/>projects; later dashboard,<br/>tasks, briefing"]
+    fe --> features["features/<br/>projects, tasks;<br/>later dashboard, briefing"]
     fe --> components["components/"]
 
     classDef built fill:#dcfce7,stroke:#15803d,color:#14532d
     classDef planned fill:#f1f5f9,stroke:#64748b,color:#0f172a,stroke-dasharray:5 5
-    class root,docs,scripts,be,fe,java,res,common,api,project,features,components built
-    class task,priority,dashboard,briefing planned
+    class root,docs,scripts,be,fe,java,res,common,api,project,task,features,components built
+    class priority,dashboard,briefing planned
 ```
 
 ## 10. Security boundaries
@@ -330,7 +330,7 @@ flowchart LR
         direction LR
         M0["M0 Skeletons, database<br/>2-3 h<br/><b>built</b>"]
         M1["M1 Projects<br/>3-4 h<br/><b>built</b>"]
-        M2["M2 Tasks<br/>3-4 h"]
+        M2["M2 Tasks<br/>3-4 h<br/><b>built</b>"]
     end
     subgraph day2["Day 2"]
         direction LR
@@ -342,8 +342,8 @@ flowchart LR
 
     classDef built fill:#dcfce7,stroke:#15803d,color:#14532d
     classDef planned fill:#f1f5f9,stroke:#64748b,color:#0f172a,stroke-dasharray:5 5
-    class M0,M1 built
-    class M2,M3,M4,M5 planned
+    class M0,M1,M2 built
+    class M3,M4,M5 planned
 ```
 
 About 18-22 focused hours in total. **If time runs short, cut first:** briefing history screen, filters, and frontend tests beyond the dashboard and task form.

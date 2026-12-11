@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 
 import dev.paios.common.ResourceNotFoundException;
 import dev.paios.project.dto.ProjectRequest;
@@ -39,6 +40,16 @@ public class ProjectService {
                 ? repository.findByStatusNot(ProjectStatus.ARCHIVED)
                 : repository.findByStatus(status);
         return projects.stream().sorted(LIST_ORDER).map(ProjectService::toResponse).toList();
+    }
+
+    /** Every project, archived ones included. For other modules. */
+    public List<ProjectResponse> listAll() {
+        return repository.findAll().stream().sorted(LIST_ORDER).map(ProjectService::toResponse).toList();
+    }
+
+    /** For other modules, where a missing project is bad input rather than a missing resource. */
+    public Optional<ProjectResponse> findIfExists(long id) {
+        return repository.findById(id).map(ProjectService::toResponse);
     }
 
     public ProjectResponse get(long id) {

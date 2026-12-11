@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import { ApiError } from './client.ts'
+import { ApiError, request } from './client.ts'
 import { archiveProject, createProject, listProjects, updateProject, type ProjectInput } from './projects.ts'
 
 const input: ProjectInput = {
@@ -55,6 +55,12 @@ test('copes with an error that is not JSON', async () => {
   stubFetch(new Response('', { status: 500 }))
 
   await expect(listProjects()).rejects.toThrow('The request failed (500)')
+})
+
+test('returns nothing for a reply without a body', async () => {
+  stubFetch(new Response(null, { status: 204 }))
+
+  await expect(request('/api/tasks/1', 'DELETE')).resolves.toBeUndefined()
 })
 
 test('reports a network failure as an ApiError', async () => {

@@ -51,7 +51,7 @@ Spring Boot modular monolith (bound to 127.0.0.1)
 | Package by feature | A change stays in one folder | Top-level `controllers/`, `services/` |
 | Official `anthropic-java` SDK | Typed structured outputs, retries | Hand-written HTTP |
 | Real PostgreSQL in tests (`paios_test` database) | Same behaviour as the app | H2 (differs), Testcontainers (needs Docker) |
-| TanStack Query, React Router (from M2 or M3) | Server state and routing without a state store. M1 is one screen, so neither is installed yet | Redux |
+| TanStack Query, React Router (from M3) | Server state and routing without a state store. Two pages use the URL hash and a small hook, so neither is installed yet | Redux |
 | No login, localhost only | One user, one machine | Spring Security (required before any deployment) |
 
 ### AI integration
@@ -98,7 +98,7 @@ tasks
   id            bigint identity PK
   project_id    bigint not null FK -> projects ON DELETE RESTRICT
   title         varchar(200) not null
-  description   text
+  description   varchar(2000)
   status        varchar(20)  not null  -- TODO | IN_PROGRESS | BLOCKED | DONE
   priority      varchar(10)  not null
   due_date      date
@@ -126,13 +126,19 @@ daily_briefings
 | GET, POST | `/api/projects` | List (`?status=`, archived hidden by default), create |
 | GET, PUT | `/api/projects/{id}` | Read, replace |
 | PUT | `/api/projects/{id}/archive` | Archive. Projects are not deleted |
-| GET, POST | `/api/tasks` | List (`?projectId=&status=&dueBefore=`), create |
+| GET, POST | `/api/tasks` | List (`?projectId=&status=&priority=&sort=`, open tasks by default), create |
 | GET, PUT, DELETE | `/api/tasks/{id}` | Read, replace, delete |
 | PATCH | `/api/tasks/{id}/status` | Quick status change |
 | GET | `/api/dashboard` | Focus items, overdue, today, trading commitments, counts by area |
 | POST | `/api/briefings` | Generate today's briefing |
 | GET | `/api/briefings/latest` | Latest briefing |
 | GET | `/api/briefings` | History (paged) |
+
+Task rules:
+- Every task belongs to a project and has its own priority.
+- Finished tasks are marked `DONE`, which hides them from the default list. There is no task archive; delete is for mistakes.
+- A task is overdue when it is not `DONE` and was due before today.
+- Archiving a project keeps its tasks and hides them from the default list. No task can be added or moved into it.
 
 Errors use RFC 9457 `ProblemDetail` from one `@RestControllerAdvice`: 400 validation, 404, 409 conflict, 429 daily cap, 502 AI failure, 503 AI not configured.
 

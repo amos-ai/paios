@@ -1,8 +1,8 @@
 import type { Project } from '../../api/projects.ts'
 import Badge from '../../components/Badge.tsx'
-import { CATEGORY_LABELS, PRIORITY_LABELS, PRIORITY_TONES, STATUS_LABELS, STATUS_TONES } from './labels.ts'
-
-const BUTTON = 'rounded border border-slate-300 px-3 py-1 text-sm hover:bg-slate-50 disabled:opacity-50'
+import { PRIORITY_LABELS, PRIORITY_TONES } from '../../components/priority.ts'
+import { BUTTON } from '../../components/styles.ts'
+import { CATEGORY_LABELS, STATUS_LABELS, STATUS_TONES } from './labels.ts'
 
 interface Props {
   projects: Project[]
