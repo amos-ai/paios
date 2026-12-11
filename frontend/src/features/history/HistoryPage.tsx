@@ -63,7 +63,9 @@ function Days({ today, days }: { today: string; days: DaySummary[] }) {
               <dd>
                 <span className="block text-2xl font-semibold">{formatRate(period)}</span>
                 <span className="text-sm text-slate-600">
-                  {period.completed} of {period.planned} planned tasks done
+                  {period.planned === 0
+                    ? 'No tasks on finished days yet'
+                    : `${period.completed} of ${period.planned} planned tasks done`}
                 </span>
               </dd>
             </div>
