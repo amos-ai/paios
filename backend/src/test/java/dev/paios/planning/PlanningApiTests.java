@@ -1,0 +1,224 @@
+package dev.paios.planning;
+
+import static org.hamcrest.Matchers.contains;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.time.Clock;
+import java.time.LocalDate;
+
+import jakarta.persistence.EntityManager;
+
+import dev.paios.project.Priority;
+import dev.paios.project.ProjectCategory;
+import dev.paios.project.ProjectService;
+import dev.paios.project.ProjectStatus;
+import dev.paios.project.dto.ProjectRequest;
+import dev.paios.task.TaskService;
+import dev.paios.task.TaskStatus;
+import dev.paios.task.dto.TaskRequest;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.transaction.annotation.Transactional;
+
+/** The API from HTTP to database. Every test is rolled back. */
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+@Transactional
+class PlanningApiTests {
+
+    @Autowired
+    MockMvc mvc;
+
+    @Autowired
+    ProjectService projects;
+
+    @Autowired
+    TaskService tasks;
+
+    @Autowired
+    EntityManager entityManager;
+
+    @Autowired
+    Clock clock;
+
+    LocalDate today;
+    long projectId;
+    long first;
+    long second;
+
+    @BeforeEach
+    void createTasks() {
+        today = LocalDate.now(clock);
+        projectId = projects.create(new ProjectRequest("Planning test", ProjectCategory.RESTOS, Priority.LOW,
+                ProjectStatus.ACTIVE, null)).id();
+        first = task("First");
+        second = task("Second");
+    }
+
+    @Test
+    void todayIsAnEmptyDayUntilSomethingIsSaved() throws Exception {
+        mvc.perform(get("/api/days/today"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.date").value(today.toString()))
+                .andExpect(jsonPath("$.today").value(today.toString()))
+                .andExpect(jsonPath("$.planEditable").value(true));
+    }
+
+    @Test
+    void savesReordersAndShrinksAPlan() throws Exception {
+        plan(today, "[\"Ship it\",\"\",\"Rest\"]", first + "," + second).andExpect(status().isOk());
+        flushAndClear();
+
+        day(today)
+                .andExpect(jsonPath("$.outcomes[*].position").value(contains(1, 3)))
+                .andExpect(jsonPath("$.tasks[*].title").value(contains("First", "Second")))
+                .andExpect(jsonPath("$.planned").value(2))
+                .andExpect(jsonPath("$.completed").value(0));
+
+        plan(today, "[]", second + "," + first)
+                .andExpect(jsonPath("$.tasks[*].title").value(contains("Second", "First")));
+        flushAndClear();
+        plan(today, "[]", String.valueOf(first)).andExpect(jsonPath("$.planned").value(1));
+        flushAndClear();
+
+        day(today).andExpect(jsonPath("$.tasks[*].title").value(contains("First")));
+    }
+
+    @Test
+    void completingATaskCountsOnTheDay() throws Exception {
+        plan(today, "[]", String.valueOf(first));
+
+        tasks.changeStatus(first, TaskStatus.DONE);
+
+        day(today)
+                .andExpect(jsonPath("$.completed").value(1))
+                .andExpect(jsonPath("$.tasks[0].completedOnDay").value(true));
+    }
+
+    @Test
+    void theSameTaskCanBePlannedOnSeveralDays() throws Exception {
+        plan(today, "[]", String.valueOf(first)).andExpect(status().isOk());
+        plan(today.plusDays(1), "[]", String.valueOf(first)).andExpect(status().isOk());
+    }
+
+    @Test
+    void aPastPlanIsLockedButItsReviewIsNot() throws Exception {
+        LocalDate yesterday = today.minusDays(1);
+
+        plan(yesterday, "[]", "").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("Past plans cannot be changed"));
+        review(yesterday, "{\"accomplishments\":\"Caught up\"}").andExpect(status().isOk());
+        flushAndClear();
+
+        day(yesterday).andExpect(jsonPath("$.review.accomplishments").value("Caught up"));
+    }
+
+    @Test
+    void aFutureDayCannotBeReviewed() throws Exception {
+        review(today.plusDays(1), "{}").andExpect(status().isConflict());
+    }
+
+    @Test
+    void savingTheReviewLeavesThePlanAlone() throws Exception {
+        plan(today, "[\"Ship it\"]", String.valueOf(first));
+
+        review(today, "{\"blockers\":\"Slow build\",\"lessons\":\"  \"}")
+                .andExpect(jsonPath("$.review.blockers").value("Slow build"))
+                .andExpect(jsonPath("$.review.lessons").isEmpty())
+                .andExpect(jsonPath("$.outcomes[0].text").value("Ship it"))
+                .andExpect(jsonPath("$.planned").value(1));
+    }
+
+    @Test
+    void ticksAnOutcome() throws Exception {
+        plan(today, "[\"Ship it\"]", "");
+
+        mvc.perform(json(put("/api/days/{date}/outcomes/1", today), "{\"achieved\":true}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.outcomes[0].achieved").value(true));
+        mvc.perform(json(put("/api/days/{date}/outcomes/2", today), "{\"achieved\":true}"))
+                .andExpect(status().isNotFound());
+        mvc.perform(json(put("/api/days/{date}/outcomes/1", today), "{}"))
+                .andExpect(jsonPath("$.errors.achieved").isNotEmpty());
+    }
+
+    @Test
+    void refusesAnArchivedProjectsTaskButKeepsOneAlreadyPlanned() throws Exception {
+        plan(today, "[]", String.valueOf(first));
+        projects.archive(projectId);
+
+        plan(today, "[]", first + "," + second)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.taskIds").value("\"Second\" belongs to an archived project"));
+        plan(today, "[]", String.valueOf(first))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.tasks[0].projectStatus").value("ARCHIVED"));
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', textBlock = """
+            {"outcomes":["a","b","c","d"],"taskIds":[]}  | outcomes
+            {"taskIds":[]}                               | outcomes
+            {"outcomes":[]}                              | taskIds
+            {"outcomes":[],"taskIds":[9999999999]}       | taskIds
+            """)
+    void rejectsAnInvalidPlan(String body, String field) throws Exception {
+        mvc.perform(json(put("/api/days/{date}/plan", today), body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors." + field).isNotEmpty());
+    }
+
+    @Test
+    void rejectsTextThatIsTooLong() throws Exception {
+        plan(today, "[\"" + "x".repeat(201) + "\"]", "").andExpect(status().isBadRequest());
+        review(today, "{\"reflections\":\"" + "x".repeat(4001) + "\"}")
+                .andExpect(jsonPath("$.errors.reflections").isNotEmpty());
+    }
+
+    @ParameterizedTest
+    @CsvSource({ "tomorrow", "2026-02-30", "12.01.2026", "1999-12-31", "+20266-01-01" })
+    void rejectsABadDate(String date) throws Exception {
+        mvc.perform(get("/api/days/{date}", date)).andExpect(status().isBadRequest());
+    }
+
+    private long task(String title) {
+        return tasks.create(new TaskRequest(projectId, title, null, Priority.LOW, TaskStatus.TODO, null)).id();
+    }
+
+    private ResultActions day(LocalDate date) throws Exception {
+        return mvc.perform(get("/api/days/{date}", date)).andExpect(status().isOk());
+    }
+
+    private ResultActions plan(LocalDate date, String outcomes, String taskIds) throws Exception {
+        return mvc.perform(json(put("/api/days/{date}/plan", date),
+                "{\"outcomes\":" + outcomes + ",\"taskIds\":[" + taskIds + "]}"));
+    }
+
+    private ResultActions review(LocalDate date, String body) throws Exception {
+        return mvc.perform(json(put("/api/days/{date}/review", date), body));
+    }
+
+    private static org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder json(
+            org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder request, String body) {
+        return request.contentType(MediaType.APPLICATION_JSON).content(body);
+    }
+
+    private void flushAndClear() {
+        entityManager.flush();
+        entityManager.clear();
+    }
+}
