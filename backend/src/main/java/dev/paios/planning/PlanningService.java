@@ -106,10 +106,7 @@ public class PlanningService {
     /** Only today and later. Existing rows are moved rather than replaced, to keep their history. */
     @Transactional
     public DayResponse savePlan(LocalDate date, PlanRequest request) {
-        requireReasonable(date);
-        if (date.isBefore(currentDate())) {
-            throw new ConflictException("Past plans cannot be changed");
-        }
+        requirePlanEditable(date);
         List<Long> wanted = request.taskIds();
         if (new HashSet<>(wanted).size() != wanted.size()) {
             throw new InvalidFieldException("taskIds", "must not list a task twice");
@@ -121,7 +118,7 @@ public class PlanningService {
                 existing.put(row.getTaskId(), row);
             }
         }
-        requirePlannable(wanted.stream().filter(id -> !existing.containsKey(id)).toList());
+        requirePlannable(wanted.stream().filter(id -> !existing.containsKey(id)).toList(), "taskIds");
 
         findOrCreate(date).setOutcomes(request.outcomes(), now());
         planned.deleteAll(existing.values().stream().filter(row -> !wanted.contains(row.getTaskId())).toList());
@@ -133,6 +130,27 @@ public class PlanningService {
                 row.moveTo(position);
             }
         }
+        return get(date);
+    }
+
+    /**
+     * Puts one task at the end of a plan and leaves the rest of the day as it is. Adding a task
+     * that is already on the plan changes nothing.
+     */
+    @Transactional
+    public DayResponse addTask(LocalDate date, long taskId) {
+        requirePlanEditable(date);
+        List<PlannedTask> rows = planned.findByRecordDateOrderByPositionAscIdAsc(date);
+        if (rows.stream().anyMatch(row -> Long.valueOf(taskId).equals(row.getTaskId()))) {
+            return get(date);
+        }
+        requirePlannable(List.of(taskId), "taskId");
+        if (rows.stream().filter(row -> row.getTaskId() != null).count() >= PlanRequest.MAX_TASKS) {
+            throw new InvalidFieldException("taskId", "the plan is full");
+        }
+        findOrCreate(date);
+        int position = rows.stream().mapToInt(PlannedTask::getPosition).max().orElse(-1) + 1;
+        planned.save(new PlannedTask(date, taskId, position));
         return get(date);
     }
 
@@ -169,19 +187,19 @@ public class PlanningService {
     }
 
     /** Only newly added tasks are checked: what is already on a plan stays, whatever has happened to it. */
-    private void requirePlannable(List<Long> added) {
+    private void requirePlannable(List<Long> added, String field) {
         Map<Long, TaskResponse> found = tasks.findByIds(added).stream()
                 .collect(Collectors.toMap(TaskResponse::id, Function.identity()));
         for (long id : added) {
             TaskResponse task = found.get(id);
             if (task == null) {
-                throw new InvalidFieldException("taskIds", "task " + id + " does not exist");
+                throw new InvalidFieldException(field, "task " + id + " does not exist");
             }
             if (task.status() == TaskStatus.DONE) {
-                throw new InvalidFieldException("taskIds", "\"" + task.title() + "\" is already done");
+                throw new InvalidFieldException(field, "\"" + task.title() + "\" is already done");
             }
             if (task.projectStatus() == ProjectStatus.ARCHIVED) {
-                throw new InvalidFieldException("taskIds",
+                throw new InvalidFieldException(field,
                         "\"" + task.title() + "\" belongs to an archived project");
             }
         }
@@ -231,6 +249,13 @@ public class PlanningService {
     /** Done on or before the planned day counts. Done later does not turn that day into a success. */
     private boolean completedBy(Instant completedAt, LocalDate day) {
         return completedAt != null && !LocalDate.ofInstant(completedAt, clock.getZone()).isAfter(day);
+    }
+
+    private void requirePlanEditable(LocalDate date) {
+        requireReasonable(date);
+        if (date.isBefore(currentDate())) {
+            throw new ConflictException("Past plans cannot be changed");
+        }
     }
 
     private void requireReviewable(LocalDate date) {

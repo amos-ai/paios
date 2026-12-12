@@ -2,6 +2,7 @@ package dev.paios.planning;
 
 import static org.hamcrest.Matchers.contains;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -76,6 +77,53 @@ class PlanningApiTests {
                 .andExpect(jsonPath("$.date").value(today.toString()))
                 .andExpect(jsonPath("$.today").value(today.toString()))
                 .andExpect(jsonPath("$.planEditable").value(true));
+    }
+
+    @Test
+    void addsOneTaskAtTheEndWithoutTouchingTheRestOfThePlan() throws Exception {
+        plan(today, "[\"Ship it\"]", String.valueOf(second)).andExpect(status().isOk());
+
+        add(today, first).andExpect(status().isOk());
+        add(today, first).andExpect(status().isOk());
+        flushAndClear();
+
+        day(today)
+                .andExpect(jsonPath("$.tasks[*].title").value(contains("Second", "First")))
+                .andExpect(jsonPath("$.outcomes[*].text").value(contains("Ship it")));
+    }
+
+    @Test
+    void addingToAnEmptyLaterDayCreatesItsPlan() throws Exception {
+        add(today.plusDays(1), first)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.tasks[*].title").value(contains("First")));
+    }
+
+    @Test
+    void addingFollowsTheSameRulesAsPlanning() throws Exception {
+        long done = tasks.create(new TaskRequest(projectId, "Done", null, Priority.LOW, TaskStatus.DONE, null)).id();
+
+        add(today.minusDays(1), first).andExpect(status().isConflict());
+        add(today, done).andExpect(status().isBadRequest()).andExpect(jsonPath("$.errors.taskId").exists());
+        add(today, 999_999).andExpect(status().isBadRequest()).andExpect(jsonPath("$.errors.taskId").exists());
+        mvc.perform(post("/api/days/" + today + "/tasks").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void cannotAddToAFullPlan() throws Exception {
+        String fifty = java.util.stream.IntStream.range(0, 50)
+                .mapToObj(n -> String.valueOf(task("Task " + n)))
+                .collect(java.util.stream.Collectors.joining(","));
+        plan(today, "[]", fifty).andExpect(status().isOk());
+
+        add(today, first).andExpect(status().isBadRequest()).andExpect(jsonPath("$.errors.taskId").exists());
+    }
+
+    private ResultActions add(LocalDate date, long taskId) throws Exception {
+        return mvc.perform(post("/api/days/" + date + "/tasks")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"taskId\":" + taskId + "}"));
     }
 
     @Test
