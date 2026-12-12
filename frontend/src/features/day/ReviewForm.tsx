@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { saveReview, type Day, type Review } from '../../api/days.ts'
 import { Field, FormPanel } from '../../components/Form.tsx'
+import { formatDay } from '../../dates.ts'
 import { useSave } from '../../hooks/useSave.ts'
 
 const FIELDS: { name: keyof Review; label: string }[] = [
@@ -12,17 +13,31 @@ const FIELDS: { name: keyof Review; label: string }[] = [
 ]
 
 export default function ReviewForm({ day }: { day: Day }) {
+  // The page can move on to a new day under this form, after midnight. The draft keeps its own
+  // date, so that it is never saved as the review of another day.
+  const [date] = useState(day.date)
   // The draft starts from what was saved and is then the form's own.
   const [draft, setDraft] = useState(day.review)
   const [saved, setSaved] = useState(false)
   const { saving, failure, submit } = useSave(
-    () => saveReview(day.date, draft),
+    () => saveReview(date, draft),
     () => setSaved(true),
   )
 
   return (
     <div>
-      <FormPanel title="Review" submitLabel="Save review" saving={saving} failure={failure} onSubmit={submit}>
+      <FormPanel
+        title={date === day.date ? 'Review' : `Review for ${formatDay(date)}`}
+        submitLabel="Save review"
+        saving={saving}
+        failure={failure}
+        onSubmit={submit}
+      >
+        {date !== day.date && (
+          <p className="text-sm text-slate-600">
+            The date has changed. This is still that day's review. Reload the page to review today.
+          </p>
+        )}
         {FIELDS.map(({ name, label }) => (
           <Field key={name} label={label} error={failure?.fieldErrors[name]}>
             {(control) => (

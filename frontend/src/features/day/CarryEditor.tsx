@@ -7,7 +7,7 @@ import { useDay } from './useDay.ts'
 
 interface Props {
   day: Day
-  onSaved: () => void
+  onSaved: (date: string) => void
   onCancel: () => void
 }
 
