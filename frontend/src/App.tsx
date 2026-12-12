@@ -1,18 +1,23 @@
 import { useEffect, useState } from 'react'
 import { isBackendUp } from './api/health.ts'
+import DayPage from './features/day/DayPage.tsx'
+import HistoryPage from './features/history/HistoryPage.tsx'
 import ProjectsPage from './features/projects/ProjectsPage.tsx'
 import TasksPage from './features/tasks/TasksPage.tsx'
 import { useHash } from './hooks/useHash.ts'
+import { parseRoute } from './routes.ts'
 
 const PAGES = [
-  { hash: '#projects', name: 'Projects' },
-  { hash: '#tasks', name: 'Tasks' },
+  { page: 'day', hash: '#today', name: 'Today' },
+  { page: 'history', hash: '#history', name: 'History' },
+  { page: 'projects', hash: '#projects', name: 'Projects' },
+  { page: 'tasks', hash: '#tasks', name: 'Tasks' },
 ]
 
 export default function App() {
   const [up, setUp] = useState<boolean | null>(null)
-  // Anything unknown, including no hash, shows the projects.
-  const page = useHash() === '#tasks' ? '#tasks' : '#projects'
+  const hash = useHash()
+  const route = parseRoute(hash)
 
   useEffect(() => {
     isBackendUp().then(setUp)
@@ -25,18 +30,22 @@ export default function App() {
         {up === null ? 'Checking backend…' : up ? 'Backend is up' : 'Backend is unreachable'}
       </p>
       <nav aria-label="Pages" className="mt-4 flex gap-4 border-b border-slate-200">
-        {PAGES.map(({ hash, name }) => (
+        {PAGES.map(({ page, hash, name }) => (
           <a
             key={hash}
             href={hash}
-            aria-current={page === hash ? 'page' : undefined}
+            aria-current={route.page === page ? 'page' : undefined}
             className="border-b-2 border-transparent pb-2 text-slate-600 aria-[current=page]:border-slate-900 aria-[current=page]:font-medium aria-[current=page]:text-slate-900"
           >
             {name}
           </a>
         ))}
       </nav>
-      {page === '#tasks' ? <TasksPage /> : <ProjectsPage />}
+      {/* The key gives each date a fresh page, so nothing typed for one day reaches another. */}
+      {route.page === 'day' && <DayPage key={hash} date={route.date} carry={route.carry} />}
+      {route.page === 'history' && <HistoryPage />}
+      {route.page === 'projects' && <ProjectsPage />}
+      {route.page === 'tasks' && <TasksPage />}
     </main>
   )
 }

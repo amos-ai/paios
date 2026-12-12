@@ -1,4 +1,4 @@
-package dev.paios.task.dto;
+package dev.paios.common;
 
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
@@ -11,7 +11,7 @@ import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
 import jakarta.validation.Payload;
 
-/** Catches typos such as the year 20266. Matches the CHECK constraint on tasks.due_date. */
+/** Catches typos such as the year 20266. Matches the CHECK constraints on date columns. */
 @Target({ ElementType.FIELD, ElementType.PARAMETER, ElementType.RECORD_COMPONENT })
 @Retention(RetentionPolicy.RUNTIME)
 @Constraint(validatedBy = ReasonableDate.Validator.class)
@@ -27,7 +27,12 @@ public @interface ReasonableDate {
 
         @Override
         public boolean isValid(LocalDate date, ConstraintValidatorContext context) {
-            return date == null || (date.getYear() >= 2000 && date.getYear() <= 2099);
+            return date == null || isReasonable(date);
+        }
+
+        /** For dates that are checked outside bean validation, such as one taken from a URL. */
+        public static boolean isReasonable(LocalDate date) {
+            return date.getYear() >= 2000 && date.getYear() <= 2099;
         }
     }
 }

@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -18,6 +19,7 @@ import dev.paios.project.dto.ProjectResponse;
 import dev.paios.task.dto.TaskRequest;
 import dev.paios.task.dto.TaskResponse;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,11 +34,13 @@ public class TaskService {
     private final TaskRepository repository;
     private final ProjectService projects;
     private final Clock clock;
+    private final ApplicationEventPublisher events;
 
-    TaskService(TaskRepository repository, ProjectService projects, Clock clock) {
+    TaskService(TaskRepository repository, ProjectService projects, Clock clock, ApplicationEventPublisher events) {
         this.repository = repository;
         this.projects = projects;
         this.clock = clock;
+        this.events = events;
     }
 
     /**
@@ -57,6 +61,19 @@ public class TaskService {
                 .filter(task -> projectId != null
                         || byId.get(task.getProjectId()).status() != ProjectStatus.ARCHIVED)
                 .sorted(sort.order())
+                .map(task -> toResponse(task, byId.get(task.getProjectId()), today))
+                .toList();
+    }
+
+    /** For other modules. Done tasks and archived projects included; unknown ids are skipped. */
+    public List<TaskResponse> findByIds(Collection<Long> ids) {
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, ProjectResponse> byId = projects.listAll().stream()
+                .collect(Collectors.toMap(ProjectResponse::id, Function.identity()));
+        LocalDate today = today();
+        return repository.findAllById(ids).stream()
                 .map(task -> toResponse(task, byId.get(task.getProjectId()), today))
                 .toList();
     }
@@ -94,7 +111,9 @@ public class TaskService {
 
     @Transactional
     public void delete(long id) {
-        repository.delete(find(id));
+        Task task = find(id);
+        events.publishEvent(new TaskDeleted(task.getId(), task.getTitle(), task.getCompletedAt()));
+        repository.delete(task);
     }
 
     private Task find(long id) {

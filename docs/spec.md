@@ -1,7 +1,7 @@
 # PAIOS: MVP Technical Specification
 
 ## Context
-PAIOS is a single-user productivity app that tracks projects and tasks and produces an AI daily briefing that respects a fixed priority hierarchy. This spec is for approval before any code is written.
+PAIOS is a single-user productivity app that tracks projects and tasks, supports daily planning and reviews, and will produce an AI daily briefing that respects a fixed priority hierarchy. M0 to M3 are built. The order of milestones changed after M2: daily planning and reviews became M3.
 
 **Found on this machine:** `/Users/shadrak/paios` is an empty Git repo. Java 25, Maven 3.10.2, Node 24 and Homebrew are installed. PostgreSQL 18 is in `/Applications`, but `psql` is not on the PATH and I haven't confirmed the server runs. Docker is not installed.
 
@@ -34,12 +34,13 @@ An "area" is a project's `category`.
 React SPA (Vite dev proxy /api)
         | REST/JSON
 Spring Boot modular monolith (bound to 127.0.0.1)
-  project | task | dashboard | priority | briefing
+  project | task | planning | dashboard | priority | briefing
         |                                  |
    PostgreSQL                      AiClient -> Claude API
 ```
 
 - Each module has controller, service and repository. Modules call each other through services, never another module's repository.
+- `planning` uses `task` through its service. `task` does not know about planning: deleting a task publishes an event that `planning` handles in the same transaction.
 - `priority` is plain Java with no Spring or database code, so it is quick to test exhaustively.
 - `AiClient` is the one interface I add on purpose: tests substitute a fake and never spend money.
 - A `Clock` bean and a configured timezone define "today", so date logic is testable.
@@ -51,7 +52,7 @@ Spring Boot modular monolith (bound to 127.0.0.1)
 | Package by feature | A change stays in one folder | Top-level `controllers/`, `services/` |
 | Official `anthropic-java` SDK | Typed structured outputs, retries | Hand-written HTTP |
 | Real PostgreSQL in tests (`paios_test` database) | Same behaviour as the app | H2 (differs), Testcontainers (needs Docker) |
-| TanStack Query, React Router (from M3) | Server state and routing without a state store. Two pages use the URL hash and a small hook, so neither is installed yet | Redux |
+| No TanStack Query or React Router yet | The URL hash and two small hooks are enough for four pages | Redux |
 | No login, localhost only | One user, one machine | Spring Security (required before any deployment) |
 
 ### AI integration
@@ -67,18 +68,18 @@ Spring Boot modular monolith (bound to 127.0.0.1)
 - **Structured output:** the SDK derives a JSON schema from a Java record:
   `BriefingContent { summary, focus[{taskId, reason, nextAction}], risks[], concerns[] }`
 - **Validation after the call:** focus task ids must match the ones Java chose, in the same order. Refusals, truncation and invalid output are errors and are not saved.
-- **Refusal fallback:** enable the API's server-side fallback. I will verify it works together with structured output in M4.
+- **Refusal fallback:** enable the API's server-side fallback. I will verify it works together with structured output in M5.
 - **Limits:** explicit timeout, one retry, maximum 5 generations a day.
 - **No** chat, streaming, tool use or agents in the MVP.
 - API usage is billed through a Claude Console account, separate from a claude.ai subscription.
 
 ## 3. MVP scope
 
-**In:** project and task CRUD, statuses and priorities, due dates, dashboard, focus policy, daily briefing with history.
+**In:** project and task CRUD, statuses and priorities, due dates, daily plans and reviews with history, dashboard, focus policy, daily briefing with history.
 
 **"AI Chief of Staff" in the MVP means the daily briefing.** No chat.
 
-**Out:** authentication, deployment, goals module, recurring tasks, calendar and email integration, notifications, scheduled generation, progress analytics, trading data or advice.
+**Out:** authentication, deployment, goals module, recurring tasks, calendar and email integration, notifications, scheduled generation, analytics beyond planned-task completion, trading data or advice.
 
 Without recurring tasks, trading commitments are entered as dated tasks. Recurrence is the first thing I would add after the MVP.
 
@@ -106,7 +107,21 @@ tasks
   created_at, updated_at  timestamptz not null
   index (project_id), index (status, due_date)
 
-daily_briefings
+daily_records                       -- one per date: plan and review
+  record_date   date PK
+  outcome_1..3  varchar(200), each with outcome_n_achieved boolean
+  accomplishments, blockers, lessons, unfinished_work, reflections  varchar(4000)
+  created_at, updated_at  timestamptz not null
+
+planned_tasks
+  id            bigint identity PK
+  record_date   date not null FK -> daily_records ON DELETE CASCADE
+  task_id       bigint FK -> tasks ON DELETE SET NULL
+  position      int not null
+  removed_title, removed_completed_at  -- kept when the task is deleted
+  unique (record_date, task_id)
+
+daily_briefings                     -- planned for M5, not created yet
   id             bigint identity PK
   briefing_date  date not null (indexed)
   content        jsonb not null
@@ -129,6 +144,11 @@ daily_briefings
 | GET, POST | `/api/tasks` | List (`?projectId=&status=&priority=&sort=`, open tasks by default), create |
 | GET, PUT, DELETE | `/api/tasks/{id}` | Read, replace, delete |
 | PATCH | `/api/tasks/{id}/status` | Quick status change |
+| GET | `/api/days/today`, `/api/days/{date}` | A day's plan and review |
+| PUT | `/api/days/{date}/plan` | Replace the plan (today or later) |
+| PUT | `/api/days/{date}/review` | Replace the review (today or earlier) |
+| PUT | `/api/days/{date}/outcomes/{1-3}` | Tick an outcome |
+| GET | `/api/days?from=&to=` | History summaries, at most 366 days |
 | GET | `/api/dashboard` | Focus items, overdue, today, trading commitments, counts by area |
 | POST | `/api/briefings` | Generate today's briefing |
 | GET | `/api/briefings/latest` | Latest briefing |
@@ -139,6 +159,14 @@ Task rules:
 - Finished tasks are marked `DONE`, which hides them from the default list. There is no task archive; delete is for mistakes.
 - A task is overdue when it is not `DONE` and was due before today.
 - Archiving a project keeps its tasks and hides them from the default list. No task can be added or moved into it.
+
+Planning rules:
+- Only open tasks of projects that are not archived can be added to a plan. What is already on a plan stays.
+- Past plans cannot be changed. Future days cannot be reviewed.
+- A task counts as completed for a day if it was completed on or before that day.
+- A period's rate is total completed over total planned on finished days. Nothing planned shows as a dash.
+- Deleting a task keeps its row if it was completed or on a past day; otherwise it leaves the plan.
+- Review text stays local. M5 must not send it to the AI unless you agree.
 
 Errors use RFC 9457 `ProblemDetail` from one `@RestControllerAdvice`: 400 validation, 404, 409 conflict, 429 daily cap, 502 AI failure, 503 AI not configured.
 
@@ -155,6 +183,7 @@ paios/
       common/      # errors, clock, config
       project/     # Controller, Service, Repository, entity, dto/
       task/
+      planning/    # daily plans, reviews, history
       priority/    # FocusPolicy, Area
       dashboard/
       briefing/    # + ai/ (AiClient, ClaudeAiClient, PromptBuilder)
@@ -163,7 +192,7 @@ paios/
   frontend/
     src/
       api/          # typed client and DTO types
-      features/     # dashboard/ projects/ tasks/ briefing/
+      features/     # day/ history/ projects/ tasks/, later dashboard/ briefing/
       components/   # shared UI
 ```
 
@@ -189,23 +218,25 @@ paios/
 | M0 | Both skeletons, database, Flyway, error handling | App starts, health check and one test pass | 2-3 |
 | M1 | Projects, backend and UI | Create and edit a project in the browser | 3-4 |
 | M2 | Tasks, backend and UI | Manage tasks and change status | 3-4 |
-| M3 | Focus policy and dashboard | Policy tests cover each rule, dashboard shows focus | 3-4 |
-| M4 | AI briefing | A real briefing is generated, saved and shown | 4-5 |
-| M5 | Hardening | Error states, README, test gaps closed | 3-4 |
+| M3 | Daily planning and reviews | Plan, execute, review a day and see history | 6-8 |
+| M4 | Focus policy and dashboard | Policy tests cover each rule, focus can be added to a day's plan | 3-4 |
+| M5 | AI briefing | A real briefing is generated, saved and shown | 4-5 |
+| M6 | Hardening | Error states, README, test gaps closed | 3-4 |
+
+The hours are estimates of total milestone effort, not development time alone and not tracked actuals: design, coding, tests, documentation and your review of each milestone. M0 to M6 add up to **24-32 focused hours**.
 
 Tests are written inside each milestone: JUnit and Mockito for services and policy, Spring Boot integration tests for the API, Vitest with React Testing Library for key components.
 
-## 9. What fits in 48 hours
+## 9. Effort and priorities
 
-I assume about 18-22 focused hours across the two days, not 48 hours of work.
+**Total milestone effort: 24-32 focused hours for M0 to M6**, as estimated in section 8. It includes review, not only development. The first plan assumed two days (18-22 hours); daily planning and reviews was added after M2, so the two-day target no longer applies.
 
-- **Day 1:** M0, M1, M2.
-- **Day 2:** M3, M4, then as much of M5 as time allows.
-- **Realistic:** a working local app with CRUD, dashboard and a real AI briefing, with business logic tested and a plain UI.
-- **Not realistic:** polished design, deployment, authentication, broad frontend coverage.
-- **Cut first:** briefing history screen, filters, frontend tests beyond the dashboard and task form.
+- **Built:** M0 to M3 (14-19 of the estimated hours).
+- **Remaining:** M4 to M6 (10-13 of the estimated hours).
+- **Not in scope:** polished design, deployment, authentication, broad frontend coverage.
+- **Cut first:** briefing history screen, filters, frontend tests beyond the main pages.
 
-Time spent reviewing each milestone so you can explain it in interviews is part of that budget. It serves your main priority.
+Time spent reviewing each milestone so you can explain it in interviews is part of that estimate. It serves your main priority.
 
 ## Verification (after implementation)
 - `cd backend && ./mvnw verify`
@@ -217,8 +248,8 @@ Approving the plan accepts these defaults. Tell me any you want changed.
 1. The three-slot focus policy in section 1.
 2. Local only, no login.
 3. Opus 5.5 for briefings.
-4. About 20 focused hours over the 48.
+4. 24-32 focused hours of total milestone effort for M0 to M6.
 
-You will also need PostgreSQL running and Claude API access (`ant auth login` or `ANTHROPIC_API_KEY`) before M4. Do not paste a key into chat.
+You will also need PostgreSQL running and Claude API access (`ant auth login` or `ANTHROPIC_API_KEY`) before M5. Do not paste a key into chat.
 
 On approval, the first step is saving this spec to `docs/spec.md`, then M0 only, followed by a review with you.
