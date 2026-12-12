@@ -30,6 +30,7 @@ test('moves a draft to the new day without overwriting what is already there', a
           : day(),
       ),
     [OPEN]: () => Response.json([task({ id: 2, title: 'Apply' })]),
+    'GET /api/days/2026-01-15': () => Response.json(day({ today: '2026-01-16' })),
     'PUT /api/days/2026-01-15/plan': () => {
       midnight = true
       return refused()
@@ -64,6 +65,39 @@ test('moves a draft to the new day without overwriting what is already there', a
   expect(sent).toEqual({ outcomes: ['Planned yesterday', 'Typed late', ''], taskIds: [9, 2] })
 })
 
+test('leaves finished tasks behind when moving a draft', async () => {
+  let midnight = false
+  let sent: unknown
+  const planned = [
+    item({ taskId: 1, title: 'Finished', status: 'DONE', completedOnDay: true }),
+    item({ taskId: 2, title: 'Still open' }),
+  ]
+  stubApi({
+    'GET /api/days/today': () =>
+      Response.json(midnight ? day({ date: '2026-01-16', today: '2026-01-16' }) : day({ tasks: planned })),
+    'GET /api/days/2026-01-15': () => Response.json(day({ today: '2026-01-16', tasks: planned })),
+    [OPEN]: () => Response.json([]),
+    'PUT /api/days/2026-01-15/plan': () => {
+      midnight = true
+      return refused()
+    },
+    'PUT /api/days/2026-01-16/plan': (body) => {
+      sent = body
+      return Response.json(day())
+    },
+  })
+
+  render(<DayPage />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit plan' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Save plan' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Move my draft to today' }))
+  expect(await screen.findByText(/Finished tasks were left out/)).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Save plan' }))
+
+  await screen.findByRole('button', { name: 'Edit plan' })
+  expect(sent).toEqual({ outcomes: ['', '', ''], taskIds: [2] })
+})
+
 test('lists the outcomes that do not fit', async () => {
   let midnight = false
   stubApi({
@@ -78,6 +112,7 @@ test('lists the outcomes that do not fit', async () => {
           : day(),
       ),
     [OPEN]: () => Response.json([]),
+    'GET /api/days/2026-01-15': () => Response.json(day({ today: '2026-01-16' })),
     'PUT /api/days/2026-01-15/plan': () => {
       midnight = true
       return refused()

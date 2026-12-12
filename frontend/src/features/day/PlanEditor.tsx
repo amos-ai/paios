@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { getToday, savePlan, type Day } from '../../api/days.ts'
+import { getDay, getToday, savePlan, type Day } from '../../api/days.ts'
 import type { Task } from '../../api/tasks.ts'
 import { Field, FormPanel } from '../../components/Form.tsx'
 import { BUTTON } from '../../components/styles.ts'
@@ -27,6 +27,7 @@ export default function PlanEditor({ day, initial, onSaved, onCancel }: Props) {
   // The day being saved to. It only differs from the day shown after a move past midnight.
   const [target, setTarget] = useState(day)
   const [leftOut, setLeftOut] = useState<string[]>([])
+  const [droppedFinished, setDroppedFinished] = useState(false)
   const [moveError, setMoveError] = useState<string | null>(null)
   // A task picked in the list counts, even if "Add" was not clicked.
   const planned = selected ? [...entries, toPlanEntry(selected)] : entries
@@ -40,8 +41,12 @@ export default function PlanEditor({ day, initial, onSaved, onCancel }: Props) {
   async function moveToToday() {
     setMoveError(null)
     try {
-      const today = await getToday()
-      const merged = mergeDraft(today, outcomes, planned)
+      const [today, over] = await Promise.all([getToday(), getDay(target.date)])
+      // As with carrying over: finished work is not planned again, and the server would refuse it.
+      const finished = over.tasks.filter((t) => t.status === 'DONE' || t.projectStatus === 'ARCHIVED')
+      const unfinished = planned.filter((entry) => !finished.some((t) => t.taskId === entry.taskId))
+      setDroppedFinished(unfinished.length < planned.length)
+      const merged = mergeDraft(today, outcomes, unfinished)
       setTarget(today)
       setOutcomes(merged.outcomes)
       setEntries(merged.entries)
@@ -81,6 +86,7 @@ export default function PlanEditor({ day, initial, onSaved, onCancel }: Props) {
       {target !== day && (
         <p role="status" className="text-sm text-slate-600">
           Your draft is now with today's plan. Check it, then save.
+          {droppedFinished && ' Finished tasks were left out.'}
           {leftOut.length > 0 && ` No free outcome for: ${leftOut.join('; ')}`}
         </p>
       )}
