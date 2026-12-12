@@ -9,11 +9,11 @@ const LEADS: Record<SlotRule, (area: string) => string> = {
   FILL: (area) => `Next by area order, ${area}`,
 }
 
-/** Puts the facts the server sent into one sentence. */
-export function reason({ slotRule, task, facts }: FocusItem) {
+/** Puts the facts the server sent into one sentence. isToday says which day they were judged on. */
+export function reason({ slotRule, task, facts }: FocusItem, isToday: boolean) {
   const details = [
     facts.daysOverdue > 0 && `overdue by ${facts.daysOverdue} ${facts.daysOverdue === 1 ? 'day' : 'days'}`,
-    facts.dueOnDate && 'due that day',
+    facts.dueOnDate && (isToday ? 'due today' : 'due that day'),
     facts.projectPriority === 'HIGH' && 'high-priority project',
     `${task.priority.toLowerCase()} priority task`,
     task.status === 'IN_PROGRESS' && 'already in progress',

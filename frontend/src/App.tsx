@@ -31,7 +31,7 @@ export default function App() {
       <p role="status" className="mt-2 text-slate-600">
         {up === null ? 'Checking backend…' : up ? 'Backend is up' : 'Backend is unreachable'}
       </p>
-      <nav aria-label="Pages" className="mt-4 flex gap-4 border-b border-slate-200">
+      <nav aria-label="Pages" className="mt-4 flex flex-wrap gap-x-4 border-b border-slate-200 text-sm sm:text-base">
         {PAGES.map(({ page, hash, name }) => (
           <a
             key={hash}

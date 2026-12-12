@@ -153,6 +153,7 @@ export default function PlanEditor({ day, initial, onSaved, onCancel }: Props) {
 
       <SuggestedTasks
         date={target.date}
+        isToday={target.date === target.today}
         chosen={entries.map((entry) => entry.taskId)}
         onAdd={(task) => {
           setEntries([...entries, toPlanEntry(task)])

@@ -16,7 +16,11 @@ test('shows each recommendation with its reason', async () => {
       Response.json(
         dashboard({
           focus: [
-            focusItem({ task: task({ status: 'IN_PROGRESS' }), inPlan: true }),
+            focusItem({
+              task: task({ status: 'IN_PROGRESS' }),
+              facts: { area: 'SOFTWARE_ENGINEERING', projectPriority: 'HIGH', daysOverdue: 0, dueOnDate: true },
+              inPlan: true,
+            }),
             focusItem({
               slot: 2,
               slotRule: 'URGENT_ELSEWHERE',
@@ -32,7 +36,7 @@ test('shows each recommendation with its reason', async () => {
 
   const rows = within(await screen.findByRole('list', { name: 'Recommended tasks' })).getAllByRole('listitem')
   expect(rows[0]).toHaveTextContent(
-    'Top Software Engineering task: high-priority project, high priority task, already in progress.',
+    'Top Software Engineering task: due today, high-priority project, high priority task, already in progress.',
   )
   expect(rows[0]).toHaveTextContent("In today's plan")
   expect(rows[1]).toHaveTextContent('Urgent RestOS task: overdue by 2 days, low priority task.')

@@ -115,12 +115,12 @@ function Focus({ data, busy, onAdd }: { data: Dashboard; busy: boolean; onAdd: (
         <ol aria-label="Recommended tasks" className="space-y-2">
           {data.focus.map((item) => (
             <li key={item.task.id} className="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-slate-300 p-3">
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-1 basis-64">
                 <h3 className="font-semibold break-words">
                   {item.slot}. {item.task.title}
                 </h3>
                 <p className="text-sm break-words text-slate-600">{item.task.projectName}</p>
-                <p className="mt-1 text-sm">{reason(item)}</p>
+                <p className="mt-1 text-sm">{reason(item, true)}</p>
               </div>
               {item.inPlan ? (
                 <Badge tone="green">In today's plan</Badge>

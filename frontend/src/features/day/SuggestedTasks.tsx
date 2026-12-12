@@ -8,13 +8,14 @@ import { reason } from '../dashboard/reasons.ts'
 interface Props {
   /** The day being planned: urgency is judged on it. */
   date: string
+  isToday: boolean
   /** Ids already in the draft, which are not suggested again. */
   chosen: number[]
   onAdd: (task: Task) => void
 }
 
 /** The focus picks for that day. Adding one only changes the draft. */
-export default function SuggestedTasks({ date, chosen, onAdd }: Props) {
+export default function SuggestedTasks({ date, isToday, chosen, onAdd }: Props) {
   const load = useCallback(() => getFocus(date), [date])
   const focus = useLoad(load)
 
@@ -30,9 +31,9 @@ export default function SuggestedTasks({ date, chosen, onAdd }: Props) {
       <ul aria-label="Suggested tasks" className="divide-y divide-slate-200 rounded border border-slate-200 bg-white">
         {suggestions.map((item) => (
           <li key={item.task.id} className="flex flex-wrap items-center justify-between gap-2 p-2">
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-1 basis-64">
               <p className="break-words">{item.task.title}</p>
-              <p className="text-sm text-slate-600">{reason(item)}</p>
+              <p className="text-sm text-slate-600">{reason(item, isToday)}</p>
             </div>
             <button
               type="button"
