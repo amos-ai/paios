@@ -6,6 +6,7 @@ import { BUTTON } from '../../components/styles.ts'
 import { formatDay } from '../../dates.ts'
 import { useSave } from '../../hooks/useSave.ts'
 import { mergeDraft, toPlanEntry, type PlanEntry } from './plan.ts'
+import SuggestedTasks from './SuggestedTasks.tsx'
 import TaskPicker from './TaskPicker.tsx'
 
 interface Props {
@@ -143,6 +144,16 @@ export default function PlanEditor({ day, initial, onSaved, onCancel }: Props) {
           ))}
         </ol>
       )}
+
+      <SuggestedTasks
+        date={target.date}
+        chosen={entries.map((entry) => entry.taskId)}
+        onAdd={(task) => {
+          setEntries([...entries, toPlanEntry(task)])
+          // Otherwise saving would add the same task a second time.
+          if (selected?.id === task.id) setSelected(null)
+        }}
+      />
 
       <TaskPicker
         chosen={entries.map((entry) => entry.taskId)}
