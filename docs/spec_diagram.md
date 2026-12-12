@@ -351,15 +351,15 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    subgraph day1["Day 1"]
+    subgraph done["Built"]
         direction LR
         M0["M0 Skeletons, database<br/>2-3 h<br/><b>built</b>"]
         M1["M1 Projects<br/>3-4 h<br/><b>built</b>"]
         M2["M2 Tasks<br/>3-4 h<br/><b>built</b>"]
-    end
-    subgraph day2["Day 2"]
-        direction LR
         M3["M3 Planning,<br/>reviews<br/>6-8 h<br/><b>built</b>"]
+    end
+    subgraph next["Planned"]
+        direction LR
         M4["M4 Focus policy,<br/>dashboard<br/>3-4 h"]
         M5["M5 AI briefing<br/>4-5 h"]
         M6["M6 Hardening<br/>3-4 h"]
@@ -372,4 +372,4 @@ flowchart LR
     class M4,M5,M6 planned
 ```
 
-About 24-30 focused hours in total. **If time runs short, cut first:** briefing history screen, filters, and frontend tests beyond the dashboard and task form.
+**Total milestone effort: 24-32 focused hours for M0 to M6.** These are estimates, not tracked actuals, and cover design, coding, tests, documentation and review, not development time alone. **If time runs short, cut first:** briefing history screen, filters, and frontend tests beyond the main pages.

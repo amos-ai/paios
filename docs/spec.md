@@ -107,16 +107,6 @@ tasks
   created_at, updated_at  timestamptz not null
   index (project_id), index (status, due_date)
 
-daily_briefings
-  id             bigint identity PK
-  briefing_date  date not null (indexed)
-  content        jsonb not null
-  input_snapshot jsonb not null   -- exactly what was sent, for debugging
-  model          varchar(60) not null
-  input_tokens, output_tokens  int not null
-  created_at     timestamptz not null
-```
-
 daily_records                       -- one per date: plan and review
   record_date   date PK
   outcome_1..3  varchar(200), each with outcome_n_achieved boolean
@@ -130,11 +120,17 @@ planned_tasks
   position      int not null
   removed_title, removed_completed_at  -- kept when the task is deleted
   unique (record_date, task_id)
+
+daily_briefings                     -- planned for M5, not created yet
+  id             bigint identity PK
+  briefing_date  date not null (indexed)
+  content        jsonb not null
+  input_snapshot jsonb not null   -- exactly what was sent, for debugging
+  model          varchar(60) not null
+  input_tokens, output_tokens  int not null
+  created_at     timestamptz not null
 ```
 
-`daily_briefings` is not created until M5.
-
-```
 - Area rank lives in code, not the database: there are four fixed areas and the hierarchy is a business rule.
 - Enums are stored as strings with `CHECK` constraints, so reordering a Java enum cannot corrupt data.
 
@@ -227,19 +223,20 @@ paios/
 | M5 | AI briefing | A real briefing is generated, saved and shown | 4-5 |
 | M6 | Hardening | Error states, README, test gaps closed | 3-4 |
 
+The hours are estimates of total milestone effort, not development time alone and not tracked actuals: design, coding, tests, documentation and your review of each milestone. M0 to M6 add up to **24-32 focused hours**.
+
 Tests are written inside each milestone: JUnit and Mockito for services and policy, Spring Boot integration tests for the API, Vitest with React Testing Library for key components.
 
-## 9. What fits in 48 hours
+## 9. Effort and priorities
 
-I assume about 18-22 focused hours across the two days, not 48 hours of work.
+**Total milestone effort: 24-32 focused hours for M0 to M6**, as estimated in section 8. It includes review, not only development. The first plan assumed two days (18-22 hours); daily planning and reviews was added after M2, so the two-day target no longer applies.
 
-- **Day 1:** M0, M1, M2.
-- **Day 2:** M3, then M4 to M6 as time allows.
-- **Realistic:** a working local app with CRUD, dashboard and a real AI briefing, with business logic tested and a plain UI.
-- **Not realistic:** polished design, deployment, authentication, broad frontend coverage.
-- **Cut first:** briefing history screen, filters, frontend tests beyond the dashboard and task form.
+- **Built:** M0 to M3 (14-19 of the estimated hours).
+- **Remaining:** M4 to M6 (10-13 of the estimated hours).
+- **Not in scope:** polished design, deployment, authentication, broad frontend coverage.
+- **Cut first:** briefing history screen, filters, frontend tests beyond the main pages.
 
-Time spent reviewing each milestone so you can explain it in interviews is part of that budget. It serves your main priority.
+Time spent reviewing each milestone so you can explain it in interviews is part of that estimate. It serves your main priority.
 
 ## Verification (after implementation)
 - `cd backend && ./mvnw verify`
@@ -251,7 +248,7 @@ Approving the plan accepts these defaults. Tell me any you want changed.
 1. The three-slot focus policy in section 1.
 2. Local only, no login.
 3. Opus 5.5 for briefings.
-4. About 20 focused hours over the 48.
+4. 24-32 focused hours of total milestone effort for M0 to M6.
 
 You will also need PostgreSQL running and Claude API access (`ant auth login` or `ANTHROPIC_API_KEY`) before M5. Do not paste a key into chat.
 
