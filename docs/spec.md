@@ -1,7 +1,7 @@
 # PAIOS: MVP Technical Specification
 
 ## Context
-PAIOS is a single-user productivity app that tracks projects and tasks, supports daily planning and reviews, and will produce an AI daily briefing that respects a fixed priority hierarchy. M0 to M3 are built. The order of milestones changed after M2: daily planning and reviews became M3.
+PAIOS is a single-user productivity app that tracks projects and tasks, supports daily planning and reviews, and will produce an AI daily briefing that respects a fixed priority hierarchy. M0 to M4 are built. The order of milestones changed after M2: daily planning and reviews became M3.
 
 **Found on this machine:** `/Users/shadrak/paios` is an empty Git repo. Java 25, Maven 3.10.2, Node 24 and Homebrew are installed. PostgreSQL 18 is in `/Applications`, but `psql` is not on the PATH and I haven't confirmed the server runs. Docker is not installed.
 
@@ -20,11 +20,11 @@ An "area" is a project's `category`.
 
 **Key decision: code decides the order, Claude explains it.** A prompt saying "respect this hierarchy" is a request, not a guarantee, and you cannot unit-test it. So Java picks the focus items, and Claude writes the reasoning, next actions and risks. Claude may flag that it disagrees with the order, but cannot change it. The trade-off is a less free-form AI, in exchange for predictable, testable behaviour and a dashboard that still works when the API is down.
 
-**Proposed focus policy (3 slots), please check this one**
+**Focus policy (3 slots, built in M4)**
 - Candidates: `TODO` or `IN_PROGRESS` tasks in `ACTIVE` projects, excluding Trading.
-- Sort order within an area: overdue or due today, project priority, task priority, due date, id.
+- Sort order within an area: overdue or due on the chosen date, project priority, task priority, in progress before to do, due date, id.
 - Slot 1: best task from the highest-ranked area with work (normally Software Engineering).
-- Slot 2: an overdue or due-today task from a lower area, otherwise the next Software Engineering task.
+- Slot 2: an overdue or due task from an area below slot 1's, otherwise the next task of slot 1's area.
 - Slot 3: best remaining Website Business task, so the secondary priority is not starved.
 - Any slot that cannot be filled falls through to the next candidate by area rank.
 
@@ -52,7 +52,7 @@ Spring Boot modular monolith (bound to 127.0.0.1)
 | Package by feature | A change stays in one folder | Top-level `controllers/`, `services/` |
 | Official `anthropic-java` SDK | Typed structured outputs, retries | Hand-written HTTP |
 | Real PostgreSQL in tests (`paios_test` database) | Same behaviour as the app | H2 (differs), Testcontainers (needs Docker) |
-| No TanStack Query or React Router yet | The URL hash and two small hooks are enough for four pages | Redux |
+| No TanStack Query or React Router yet | The URL hash and two small hooks are enough for five pages | Redux |
 | No login, localhost only | One user, one machine | Spring Security (required before any deployment) |
 
 ### AI integration
@@ -149,7 +149,9 @@ daily_briefings                     -- planned for M5, not created yet
 | PUT | `/api/days/{date}/review` | Replace the review (today or earlier) |
 | PUT | `/api/days/{date}/outcomes/{1-3}` | Tick an outcome |
 | GET | `/api/days?from=&to=` | History summaries, at most 366 days |
-| GET | `/api/dashboard` | Focus items, overdue, today, trading commitments, counts by area |
+| POST | `/api/days/{date}/tasks` | Add one task to a plan (today or later) |
+| GET | `/api/dashboard` | Focus items with reasons, today's progress, needs attention, trading commitments, counts by area |
+| GET | `/api/focus?date=` | Focus items for today or a later day |
 | POST | `/api/briefings` | Generate today's briefing |
 | GET | `/api/briefings/latest` | Latest briefing |
 | GET | `/api/briefings` | History (paged) |
@@ -192,7 +194,7 @@ paios/
   frontend/
     src/
       api/          # typed client and DTO types
-      features/     # day/ history/ projects/ tasks/, later dashboard/ briefing/
+      features/     # dashboard/ day/ history/ projects/ tasks/, later briefing/
       components/   # shared UI
 ```
 
@@ -219,20 +221,20 @@ paios/
 | M1 | Projects, backend and UI | Create and edit a project in the browser | 3-4 |
 | M2 | Tasks, backend and UI | Manage tasks and change status | 3-4 |
 | M3 | Daily planning and reviews | Plan, execute, review a day and see history | 6-8 |
-| M4 | Focus policy and dashboard | Policy tests cover each rule, focus can be added to a day's plan | 3-4 |
+| M4 | Focus policy and dashboard | Policy tests cover each rule, focus can be added to a day's plan | 5-7 |
 | M5 | AI briefing | A real briefing is generated, saved and shown | 4-5 |
 | M6 | Hardening | Error states, README, test gaps closed | 3-4 |
 
-The hours are estimates of total milestone effort, not development time alone and not tracked actuals: design, coding, tests, documentation and your review of each milestone. M0 to M6 add up to **24-32 focused hours**.
+The hours are estimates of total milestone effort, not development time alone and not tracked actuals: design, coding, tests, documentation and your review of each milestone. M0 to M6 add up to **26-35 focused hours**.
 
 Tests are written inside each milestone: JUnit and Mockito for services and policy, Spring Boot integration tests for the API, Vitest with React Testing Library for key components.
 
 ## 9. Effort and priorities
 
-**Total milestone effort: 24-32 focused hours for M0 to M6**, as estimated in section 8. It includes review, not only development. The first plan assumed two days (18-22 hours); daily planning and reviews was added after M2, so the two-day target no longer applies.
+**Total milestone effort: 26-35 focused hours for M0 to M6**, as estimated in section 8. It includes review, not only development. The first plan assumed two days (18-22 hours); daily planning and reviews was added after M2, so the two-day target no longer applies.
 
-- **Built:** M0 to M3 (14-19 of the estimated hours).
-- **Remaining:** M4 to M6 (10-13 of the estimated hours).
+- **Built:** M0 to M4 (19-26 of the estimated hours).
+- **Remaining:** M5 and M6 (7-9 of the estimated hours).
 - **Not in scope:** polished design, deployment, authentication, broad frontend coverage.
 - **Cut first:** briefing history screen, filters, frontend tests beyond the main pages.
 
@@ -248,7 +250,7 @@ Approving the plan accepts these defaults. Tell me any you want changed.
 1. The three-slot focus policy in section 1.
 2. Local only, no login.
 3. Opus 5.5 for briefings.
-4. 24-32 focused hours of total milestone effort for M0 to M6.
+4. 26-35 focused hours of total milestone effort for M0 to M6.
 
 You will also need PostgreSQL running and Claude API access (`ant auth login` or `ANTHROPIC_API_KEY`) before M5. Do not paste a key into chat.
 
