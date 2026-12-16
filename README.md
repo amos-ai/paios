@@ -75,7 +75,7 @@ Rules:
 - A task counts for a day if it was completed on or before that day.
 - The percentages are total done over total planned on finished days, so today is not included.
 - Deleting a task keeps it in history if it was completed or planned for a past day.
-- "Today" is the server's date in `PAIOS_TIMEZONE`.
+- "Today" is the server's date in `PAIOS_TIMEZONE`, `Europe/Rome` unless set.
 
 Past midnight: a plan left open for the day that ended is refused, and **Move my draft to today** carries it over without overwriting today's plan. A review is saved to the day you wrote it for.
 

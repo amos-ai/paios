@@ -3,7 +3,7 @@
 ## Context
 PAIOS is a single-user productivity app that tracks projects and tasks, supports daily planning and reviews, and will produce an AI daily briefing that respects a fixed priority hierarchy. M0 to M4 are built. The order of milestones changed after M2: daily planning and reviews became M3.
 
-**Found on this machine:** `/Users/shadrak/paios` is an empty Git repo. Java 25, Maven 3.10.2, Node 24 and Homebrew are installed. PostgreSQL 18 is in `/Applications`, but `psql` is not on the PATH and I haven't confirmed the server runs. Docker is not installed.
+**Current state:** M0 to M3 are merged into `main`; M4 is complete on `m4-development`, awaiting review. The project runs on Java 25 with the Maven 3.10.2 wrapper, Node 24 and PostgreSQL 18, which runs locally with a `paios` database for the app and `paios_test` for tests (`scripts/setup-db.sh` creates both). `psql` is not on the PATH, so the setup script finds PostgreSQL's own copy. Docker is not used.
 
 ## 1. Requirements analysis
 
@@ -186,7 +186,7 @@ paios/
       project/     # Controller, Service, Repository, entity, dto/
       task/
       planning/    # daily plans, reviews, history
-      priority/    # FocusPolicy, Area
+      priority/    # FocusPolicy, SlotRule
       dashboard/
       briefing/    # + ai/ (AiClient, ClaudeAiClient, PromptBuilder)
     src/main/resources/  application.yml, db/migration/

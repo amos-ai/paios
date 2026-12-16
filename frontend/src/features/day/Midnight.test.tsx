@@ -30,7 +30,6 @@ test('moves a draft to the new day without overwriting what is already there', a
           : day(),
       ),
     [OPEN]: () => Response.json([task({ id: 2, title: 'Apply' })]),
-    'GET /api/days/2026-01-15': () => Response.json(day({ today: '2026-01-16' })),
     'PUT /api/days/2026-01-15/plan': () => {
       midnight = true
       return refused()
@@ -75,8 +74,7 @@ test('leaves finished tasks behind when moving a draft', async () => {
   stubApi({
     'GET /api/days/today': () =>
       Response.json(midnight ? day({ date: '2026-01-16', today: '2026-01-16' }) : day({ tasks: planned })),
-    'GET /api/days/2026-01-15': () => Response.json(day({ today: '2026-01-16', tasks: planned })),
-    [OPEN]: () => Response.json([]),
+    [OPEN]: () => Response.json([task({ id: 2, title: 'Still open' })]),
     'PUT /api/days/2026-01-15/plan': () => {
       midnight = true
       return refused()
@@ -91,11 +89,61 @@ test('leaves finished tasks behind when moving a draft', async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Edit plan' }))
   fireEvent.click(screen.getByRole('button', { name: 'Save plan' }))
   fireEvent.click(await screen.findByRole('button', { name: 'Move my draft to today' }))
-  expect(await screen.findByText(/Finished tasks were left out/)).toBeInTheDocument()
+  expect(await screen.findByText(/Left out as finished or no longer plannable: Finished\./)).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Save plan' }))
 
   await screen.findByRole('button', { name: 'Edit plan' })
   expect(sent).toEqual({ outcomes: ['', '', ''], taskIds: [2] })
+})
+
+test('also leaves behind a task added to the unsaved draft and finished elsewhere before midnight', async () => {
+  let midnight = false
+  let sent: unknown
+  const saved = [
+    item({ taskId: 1, title: 'Finished', status: 'DONE', completedOnDay: true }),
+    item({ taskId: 2, title: 'Still open' }),
+  ]
+  const stillOpen = task({ id: 2, title: 'Still open' })
+  const addedThenDone = task({ id: 3, title: 'Fix login' })
+  const addedOpen = task({ id: 4, title: 'Write docs' })
+  stubApi({
+    'GET /api/days/today': () =>
+      Response.json(
+        midnight
+          ? day({ date: '2026-01-16', today: '2026-01-16' })
+          : day({ outcomes: [outcome(1, 'Ship M4')], tasks: saved }),
+      ),
+    // "Fix login" is completed in another tab: from midnight it is no longer open.
+    [OPEN]: () => Response.json(midnight ? [stillOpen, addedOpen] : [stillOpen, addedThenDone, addedOpen]),
+    'PUT /api/days/2026-01-15/plan': () => {
+      midnight = true
+      return refused()
+    },
+    'PUT /api/days/2026-01-16/plan': (body) => {
+      sent = body
+      return Response.json(day())
+    },
+  })
+
+  render(<DayPage />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit plan' }))
+  await screen.findByRole('option', { name: /^Fix login/ })
+  fireEvent.change(screen.getByLabelText('Add a task'), { target: { value: '3' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+  fireEvent.change(screen.getByLabelText('Add a task'), { target: { value: '4' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Save plan' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Move my draft to today' }))
+
+  expect(
+    await screen.findByText(/Left out as finished or no longer plannable: Finished; Fix login\./),
+  ).toBeInTheDocument()
+  expect(screen.getByLabelText('Outcome 1')).toHaveValue('Ship M4')
+  fireEvent.click(screen.getByRole('button', { name: 'Save plan' }))
+
+  // Saved without a refusal: open tasks kept in their order, the outcome kept.
+  await screen.findByRole('button', { name: 'Edit plan' })
+  expect(sent).toEqual({ outcomes: ['Ship M4', '', ''], taskIds: [2, 4] })
 })
 
 test('lists the outcomes that do not fit', async () => {
@@ -112,7 +160,6 @@ test('lists the outcomes that do not fit', async () => {
           : day(),
       ),
     [OPEN]: () => Response.json([]),
-    'GET /api/days/2026-01-15': () => Response.json(day({ today: '2026-01-16' })),
     'PUT /api/days/2026-01-15/plan': () => {
       midnight = true
       return refused()
