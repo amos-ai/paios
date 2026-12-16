@@ -1,18 +1,20 @@
 import { useState } from 'react'
-import { savePlan, type Day } from '../../api/days.ts'
-import type { Task } from '../../api/tasks.ts'
+import { getToday, savePlan, type Day } from '../../api/days.ts'
+import { listTasks, type Task } from '../../api/tasks.ts'
 import { Field, FormPanel } from '../../components/Form.tsx'
 import { BUTTON } from '../../components/styles.ts'
 import { formatDay } from '../../dates.ts'
 import { useSave } from '../../hooks/useSave.ts'
-import { toPlanEntry, type PlanEntry } from './plan.ts'
+import { mergeDraft, toPlanEntry, type PlanEntry } from './plan.ts'
+import SuggestedTasks from './SuggestedTasks.tsx'
 import TaskPicker from './TaskPicker.tsx'
 
 interface Props {
   day: Day
   /** The tasks to start with. Read once: later changes to the day do not overwrite the draft. */
   initial: PlanEntry[]
-  onSaved: () => void
+  /** Given the date saved to, which changes if the draft was moved to a new day. */
+  onSaved: (date: string) => void
   onCancel: () => void
 }
 
@@ -22,11 +24,39 @@ export default function PlanEditor({ day, initial, onSaved, onCancel }: Props) {
   )
   const [entries, setEntries] = useState(initial)
   const [selected, setSelected] = useState<Task | null>(null)
-  const { saving, failure, submit } = useSave(() => {
-    // A task picked in the list counts, even if "Add" was not clicked.
-    const planned = selected ? [...entries, toPlanEntry(selected)] : entries
-    return savePlan(day.date, { outcomes, taskIds: planned.map((entry) => entry.taskId) })
-  }, onSaved)
+  // The day being saved to. It only differs from the day shown after a move past midnight.
+  const [target, setTarget] = useState(day)
+  const [leftOut, setLeftOut] = useState<string[]>([])
+  const [dropped, setDropped] = useState<string[]>([])
+  const [moveError, setMoveError] = useState<string | null>(null)
+  // A task picked in the list counts, even if "Add" was not clicked.
+  const planned = selected ? [...entries, toPlanEntry(selected)] : entries
+  const { saving, failure, submit, reset } = useSave(
+    () => savePlan(target.date, { outcomes, taskIds: planned.map((entry) => entry.taskId) }),
+    () => onSaved(target.date),
+  )
+  // The server refuses a plan with 409 only when its day is over.
+  const ended = failure?.status === 409
+
+  async function moveToToday() {
+    setMoveError(null)
+    try {
+      const [today, open] = await Promise.all([getToday(), listTasks({ sort: 'PRIORITY' })])
+      // Every draft task is checked, saved or not. The open list holds exactly what the server
+      // still lets you plan: not done, not deleted, not in an archived project.
+      const plannable = planned.filter((entry) => open.some((task) => task.id === entry.taskId))
+      setDropped(planned.filter((entry) => !plannable.includes(entry)).map((entry) => entry.title))
+      const merged = mergeDraft(today, outcomes, plannable)
+      setTarget(today)
+      setOutcomes(merged.outcomes)
+      setEntries(merged.entries)
+      setSelected(null)
+      setLeftOut(merged.leftOut)
+      reset()
+    } catch (e) {
+      setMoveError((e as Error).message)
+    }
+  }
 
   function move(index: number, by: number) {
     const next = [...entries]
@@ -37,13 +67,30 @@ export default function PlanEditor({ day, initial, onSaved, onCancel }: Props) {
 
   return (
     <FormPanel
-      title={`Plan for ${formatDay(day.date)}`}
+      title={`Plan for ${formatDay(target.date)}`}
       submitLabel="Save plan"
       saving={saving}
       failure={failure}
       onSubmit={submit}
       onCancel={onCancel}
     >
+      {ended && (
+        <div role="alert" className="rounded border border-amber-300 bg-amber-50 p-3 text-sm">
+          <p>This day has ended, so its plan can no longer be changed. Your draft is still here.</p>
+          <button type="button" className={`${BUTTON} mt-2`} onClick={moveToToday}>
+            Move my draft to today
+          </button>
+          {moveError && <p className="mt-2 text-red-700">Could not load today: {moveError}</p>}
+        </div>
+      )}
+      {target !== day && (
+        <p role="status" className="text-sm text-slate-600">
+          Your draft is now with today's plan. Check it, then save.
+          {dropped.length > 0 && ` Left out as finished or no longer plannable: ${dropped.join('; ')}.`}
+          {leftOut.length > 0 && ` No free outcome for: ${leftOut.join('; ')}`}
+        </p>
+      )}
+
       <p className="text-sm text-slate-600">
         Outcomes are results in your own words. Tasks are picked from your task list below.
       </p>
@@ -103,6 +150,17 @@ export default function PlanEditor({ day, initial, onSaved, onCancel }: Props) {
           ))}
         </ol>
       )}
+
+      <SuggestedTasks
+        date={target.date}
+        isToday={target.date === target.today}
+        chosen={entries.map((entry) => entry.taskId)}
+        onAdd={(task) => {
+          setEntries([...entries, toPlanEntry(task)])
+          // Otherwise saving would add the same task a second time.
+          if (selected?.id === task.id) setSelected(null)
+        }}
+      />
 
       <TaskPicker
         chosen={entries.map((entry) => entry.taskId)}

@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 import dev.paios.planning.dto.AchievedRequest;
+import dev.paios.planning.dto.AddTaskRequest;
 import dev.paios.planning.dto.DayResponse;
 import dev.paios.planning.dto.DaySummary;
 import dev.paios.planning.dto.PlanRequest;
@@ -14,6 +15,7 @@ import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.format.annotation.DateTimeFormat.ISO;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -52,6 +54,12 @@ class PlanningController {
     DayResponse savePlan(@PathVariable @DateTimeFormat(iso = ISO.DATE) LocalDate date,
             @Valid @RequestBody PlanRequest request) {
         return service.savePlan(date, request);
+    }
+
+    @PostMapping("/{date}/tasks")
+    DayResponse addTask(@PathVariable @DateTimeFormat(iso = ISO.DATE) LocalDate date,
+            @Valid @RequestBody AddTaskRequest request) {
+        return service.addTask(date, request.taskId());
     }
 
     @PutMapping("/{date}/review")

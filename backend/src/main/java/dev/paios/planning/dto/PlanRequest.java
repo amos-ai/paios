@@ -11,7 +11,9 @@ import jakarta.validation.constraints.Size;
  */
 public record PlanRequest(
         @NotNull @Size(max = 3) List<@Size(max = 200) String> outcomes,
-        @NotNull @Size(max = 50) List<@NotNull Long> taskIds) {
+        @NotNull @Size(max = PlanRequest.MAX_TASKS) List<@NotNull Long> taskIds) {
+
+    public static final int MAX_TASKS = 50;
 
     public PlanRequest {
         outcomes = outcomes == null ? null

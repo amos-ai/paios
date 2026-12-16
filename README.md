@@ -2,7 +2,7 @@
 
 A single-user productivity and decision-support app. Design and milestones: [docs/spec.md](docs/spec.md).
 
-**Status:** M3 (projects, tasks, daily planning and reviews). Use it at http://localhost:5173.
+**Status:** M4 (projects, tasks, daily planning and reviews, focus and dashboard). Use it at http://localhost:5173.
 
 ## Requirements
 Java 25, Node 22.12 or newer, PostgreSQL 18.
@@ -46,8 +46,23 @@ Body: `projectId`, `title`, `priority`, `status` (required), `description` and `
 `sort` is `DUE_DATE` (default), `PRIORITY`, `NEWEST`, `TITLE` or `COMPLETED`.
 Without `projectId`, tasks of archived projects are left out.
 
+## Dashboard and focus
+The app opens on the **Dashboard**: up to three recommended tasks with the reason for each, today's progress, what is overdue or blocked, trading commitments and open tasks by area. **Add to today's plan** adds one recommendation; nothing changes unless you click.
+
+**What can be recommended:** tasks that are to do or in progress, in an **active** project outside Trading.
+
+**Three slots**
+1. The best task of the highest area with work: Software Engineering, then Website Business, then RestOS.
+2. An overdue or due task from a lower area, otherwise the next task of the first slot's area.
+3. The best remaining Website Business task.
+
+A slot with no match takes the next task by area order.
+
+**Order inside an area:** overdue or due, project priority, task priority, in progress, earlier due date, oldest entry.
+
+The same picks appear as suggestions when you edit a plan, judged on the day you are planning.
+
 ## Daily planning
-The app opens on **Today**.
 
 1. **Edit plan:** write up to three outcomes (the results you want, in your own words), pick tasks from your task list, order them, and save.
 2. **During the day:** complete tasks and tick outcomes.
@@ -60,9 +75,11 @@ Rules:
 - A task counts for a day if it was completed on or before that day.
 - The percentages are total done over total planned on finished days, so today is not included.
 - Deleting a task keeps it in history if it was completed or planned for a past day.
-- "Today" is the server's date in `PAIOS_TIMEZONE`.
+- "Today" is the server's date in `PAIOS_TIMEZONE`, `Europe/Rome` unless set.
 
-Known limitations: leaving a page discards an unsaved plan or review. A plan editor left open past midnight is refused on save and does not reload by itself.
+Past midnight: a plan left open for the day that ended is refused, and **Move my draft to today** carries it over without overwriting today's plan. A review is saved to the day you wrote it for.
+
+Known limitation: leaving a page discards an unsaved plan or review.
 
 Reviews are personal: they are stored in your local database and are not sent anywhere. There is no login, so keep the app on localhost.
 
@@ -72,11 +89,18 @@ Reviews are personal: they are stored in your local database and are not sent an
 | `GET /api/days/today` | Today's plan and review |
 | `GET /api/days/{date}` | One day, empty if nothing is saved |
 | `PUT /api/days/{date}/plan` | Replace the plan: `{"outcomes":["…"],"taskIds":[1,2]}`. Today or later |
+| `POST /api/days/{date}/tasks` | Add one task at the end: `{"taskId":1}`. Today or later |
 | `PUT /api/days/{date}/review` | Replace the review: `accomplishments`, `blockers`, `lessons`, `unfinishedWork`, `reflections`. Today or earlier |
 | `PUT /api/days/{date}/outcomes/{1-3}` | Tick an outcome: `{"achieved":true}` |
 | `GET /api/days?from=&to=` | Summaries, newest first. Default: the last 30 days. At most 366 |
 
 At most three outcomes of 200 characters and 50 tasks a day. Review fields hold 4000 characters.
+
+## Focus API
+| Method and path | Purpose |
+|---|---|
+| `GET /api/dashboard` | Everything the dashboard shows |
+| `GET /api/focus?date=` | The picks for today (default) or a later day |
 
 ## Test
 ```sh

@@ -21,5 +21,10 @@ export function useSave(save: () => Promise<unknown>, onSaved: () => void) {
     }
   }
 
-  return { saving, failure, submit }
+  /** Forget the last failure, for when the draft no longer is what failed. */
+  function reset() {
+    setFailure(undefined)
+  }
+
+  return { saving, failure, submit, reset }
 }

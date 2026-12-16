@@ -32,3 +32,21 @@ export function withCarried(day: Day, previous: Day) {
     .map(toEntry)
   return [...own, ...carried].slice(0, MAX_TASKS)
 }
+
+/**
+ * Fits a draft made for a day that has ended into the plan of the new day. What that plan
+ * already holds stays. Outcomes go to their own position or the next free one.
+ */
+export function mergeDraft(into: Day, outcomes: string[], entries: PlanEntry[]) {
+  const merged = [1, 2, 3].map((position) => into.outcomes.find((o) => o.position === position)?.text ?? '')
+  const leftOut: string[] = []
+  outcomes.forEach((text, index) => {
+    if (!text.trim() || merged.includes(text)) return
+    const free = merged[index] ? merged.indexOf('') : index
+    if (free < 0) leftOut.push(text)
+    else merged[free] = text
+  })
+  const own = planEntries(into)
+  const added = entries.filter((entry) => !own.some((o) => o.taskId === entry.taskId))
+  return { outcomes: merged, entries: [...own, ...added].slice(0, MAX_TASKS), leftOut }
+}

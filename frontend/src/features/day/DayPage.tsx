@@ -41,14 +41,18 @@ export default function DayPage({ date, carry = false }: Props) {
     act(item.title, () => setTaskStatus(item.taskId!, item.status === 'DONE' ? 'TODO' : 'DONE'))
   }
 
-  function closeEditor(saved: boolean) {
+  /** saved is the date written to, or null if nothing was. */
+  function closeEditor(saved: string | null) {
     // Leaving the carry address gives a fresh page, so a reload does not open the editor again.
     if (carry) {
-      window.location.hash = `#day/${date}`
+      window.location.hash = `#day/${saved ?? date}`
       return
     }
     setEditing(false)
-    if (saved) reload()
+    if (!saved) return
+    // A draft moved past midnight was saved to another date than this page's.
+    if (date && saved !== date) window.location.hash = `#day/${saved}`
+    else reload()
   }
 
   if (error) {
@@ -106,13 +110,13 @@ export default function DayPage({ date, carry = false }: Props) {
 
       {editing && day.planEditable ? (
         carry ? (
-          <CarryEditor day={day} onSaved={() => closeEditor(true)} onCancel={() => closeEditor(false)} />
+          <CarryEditor day={day} onSaved={closeEditor} onCancel={() => closeEditor(null)} />
         ) : (
           <PlanEditor
             day={day}
             initial={planEntries(day)}
-            onSaved={() => closeEditor(true)}
-            onCancel={() => closeEditor(false)}
+            onSaved={closeEditor}
+            onCancel={() => closeEditor(null)}
           />
         )
       ) : (

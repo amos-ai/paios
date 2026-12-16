@@ -2,7 +2,7 @@
 
 A visual companion to [spec.md](spec.md). If the two disagree, `spec.md` wins.
 
-**Legend**, where a diagram marks progress: solid green = built (M0 to M3), dashed grey = planned.
+**Legend**, where a diagram marks progress: solid green = built (M0 to M4), dashed grey = planned.
 
 ## 1. Priority hierarchy
 
@@ -54,7 +54,7 @@ Arrows mean "calls". A module reaches another through its **service**, never its
 flowchart TB
     dashboard["dashboard"]
     briefing["briefing"]
-    priority["priority<br/>FocusPolicy, Area<br/><i>pure Java</i>"]
+    priority["priority<br/>FocusPolicy<br/><i>pure Java</i>"]
     planning["planning<br/>plans, reviews, history"]
     task["task"]
     project["project"]
@@ -63,6 +63,7 @@ flowchart TB
     dashboard --> priority
     dashboard --> task
     dashboard --> project
+    dashboard --> planning
     briefing --> priority
     briefing --> task
     briefing --> project
@@ -71,8 +72,8 @@ flowchart TB
 
     classDef built fill:#dcfce7,stroke:#15803d,color:#14532d
     classDef planned fill:#f1f5f9,stroke:#64748b,color:#0f172a,stroke-dasharray:5 5
-    class common,project,task,planning built
-    class dashboard,briefing,priority planned
+    class common,project,task,planning,priority,dashboard built
+    class briefing planned
 ```
 
 Every module also uses `common`. Inside a module the layers only point downwards:
@@ -84,15 +85,15 @@ flowchart LR
 
 ## 4. Focus policy
 
-Java chooses the three focus items. Claude only explains them.
+Java chooses the three focus items. From M5, Claude explains them.
 
 ```mermaid
 flowchart TB
     start(["All tasks"]) --> filter["Keep TODO or IN_PROGRESS<br/>in ACTIVE projects<br/>excluding Trading"]
     filter --> s1["<b>Slot 1</b><br/>best task from the highest-ranked<br/>area that has work"]
-    s1 --> q2{"Overdue or due-today task<br/>in a lower area?"}
+    s1 --> q2{"Overdue or due task<br/>in an area below slot 1?"}
     q2 -->|yes| s2a["<b>Slot 2</b><br/>that task"]
-    q2 -->|no| s2b["<b>Slot 2</b><br/>next Software Engineering task"]
+    q2 -->|no| s2b["<b>Slot 2</b><br/>next task of slot 1's area"]
     s2a --> s3["<b>Slot 3</b><br/>best remaining<br/>Website Business task"]
     s2b --> s3
     s3 --> out(["Up to 3 focus items"])
@@ -104,7 +105,7 @@ If a slot cannot be filled, it takes the next candidate by area rank.
 
 ```mermaid
 flowchart LR
-    a["Overdue or due today"] --> b["Project priority"] --> c["Task priority"] --> d["Due date"] --> e["id"]
+    a["Overdue or due"] --> b["Project priority"] --> c["Task priority"] --> w["In progress first"] --> d["Due date"] --> e["id"]
 ```
 
 ## 5. Briefing generation
@@ -261,6 +262,8 @@ flowchart LR
     root --> dy["/days"]
     dy --> dy1["GET history (from, to)<br/>GET /today, /{date}"]
     dy --> dy2["/{date}<br/>PUT plan, review, outcomes/{1-3}"]
+    dy --> dy3["/{date}/tasks<br/>POST add one"]
+    root --> fc["/focus<br/>GET (date)"]
     root --> db["/dashboard"]
     root --> br["/briefings"]
 
@@ -270,7 +273,7 @@ flowchart LR
     tk --> tk1["GET list (projectId, status, priority, sort)<br/>POST create"]
     tk --> tk2["/{id}<br/>GET, PUT, DELETE"]
     tk2 --> tk3["/status<br/>PATCH"]
-    db --> db1["GET focus, overdue, today,<br/>trading commitments, counts by area"]
+    db --> db1["GET focus, today's progress, attention,<br/>trading commitments, counts by area"]
     br --> br1["POST generate<br/>GET history (paged)"]
     br --> br2["/latest<br/>GET"]
 ```
@@ -307,13 +310,13 @@ flowchart LR
     java --> briefing["briefing/<br/>and briefing/ai/"]
 
     fe --> api["api/"]
-    fe --> features["features/<br/>day, history, projects, tasks;<br/>later dashboard, briefing"]
+    fe --> features["features/<br/>dashboard, day, history, projects, tasks;<br/>later briefing"]
     fe --> components["components/"]
 
     classDef built fill:#dcfce7,stroke:#15803d,color:#14532d
     classDef planned fill:#f1f5f9,stroke:#64748b,color:#0f172a,stroke-dasharray:5 5
-    class root,docs,scripts,be,fe,java,res,common,api,project,task,planning,features,components built
-    class priority,dashboard,briefing planned
+    class root,docs,scripts,be,fe,java,res,common,api,project,task,planning,priority,dashboard,features,components built
+    class briefing planned
 ```
 
 ## 10. Security boundaries
@@ -357,10 +360,10 @@ flowchart LR
         M1["M1 Projects<br/>3-4 h<br/><b>built</b>"]
         M2["M2 Tasks<br/>3-4 h<br/><b>built</b>"]
         M3["M3 Planning,<br/>reviews<br/>6-8 h<br/><b>built</b>"]
+        M4["M4 Focus policy,<br/>dashboard<br/>5-7 h<br/><b>built</b>"]
     end
     subgraph next["Planned"]
         direction LR
-        M4["M4 Focus policy,<br/>dashboard<br/>3-4 h"]
         M5["M5 AI briefing<br/>4-5 h"]
         M6["M6 Hardening<br/>3-4 h"]
     end
@@ -368,8 +371,8 @@ flowchart LR
 
     classDef built fill:#dcfce7,stroke:#15803d,color:#14532d
     classDef planned fill:#f1f5f9,stroke:#64748b,color:#0f172a,stroke-dasharray:5 5
-    class M0,M1,M2,M3 built
-    class M4,M5,M6 planned
+    class M0,M1,M2,M3,M4 built
+    class M5,M6 planned
 ```
 
-**Total milestone effort: 24-32 focused hours for M0 to M6.** These are estimates, not tracked actuals, and cover design, coding, tests, documentation and review, not development time alone. **If time runs short, cut first:** briefing history screen, filters, and frontend tests beyond the main pages.
+**Total milestone effort: 26-35 focused hours for M0 to M6.** These are estimates, not tracked actuals, and cover design, coding, tests, documentation and review, not development time alone. **If time runs short, cut first:** briefing history screen, filters, and frontend tests beyond the main pages.

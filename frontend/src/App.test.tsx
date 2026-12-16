@@ -1,3 +1,4 @@
+import { dashboard } from './test/dashboard.ts'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import App from './App.tsx'
@@ -21,6 +22,7 @@ const emptyDay = {
 }
 
 const routes = {
+  'GET /api/dashboard': () => Response.json(dashboard()),
   'GET /actuator/health': () => Response.json({ status: 'UP' }),
   'GET /api/days/today': () => Response.json(emptyDay),
   'GET /api/days?from=2025-12-16&to=2026-01-15': () => Response.json([]),
@@ -45,10 +47,13 @@ test('shows that the backend is unreachable', async () => {
   expect(await screen.findByText('Backend is unreachable')).toBeInTheDocument()
 })
 
-test('starts on today and switches between the pages', async () => {
+test('starts on the dashboard and switches between the pages', async () => {
   stubApi(routes)
 
   render(<App />)
+  expect(await screen.findByRole('heading', { name: /^Focus for Thu,? 15 Jan 2026$/ })).toBeInTheDocument()
+
+  fireEvent.click(screen.getByRole('link', { name: 'Today' }))
   expect(await screen.findByRole('heading', { name: /^Today, Thu,? 15 Jan 2026$/ })).toBeInTheDocument()
 
   fireEvent.click(screen.getByRole('link', { name: 'History' }))

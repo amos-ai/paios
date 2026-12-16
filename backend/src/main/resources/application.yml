@@ -28,7 +28,7 @@ server:
   port: 8080
 
 paios:
-  timezone: ${PAIOS_TIMEZONE:Africa/Accra}
+  timezone: ${PAIOS_TIMEZONE:Europe/Rome}
   allowed-hosts: localhost,127.0.0.1
 
 management:
