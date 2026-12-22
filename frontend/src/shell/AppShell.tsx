@@ -34,7 +34,8 @@ export default function AppShell({ page, status, children }: Props) {
         <Navigation current={page} />
       </header>
       <main ref={main} tabIndex={-1} className="min-w-0 flex-1 p-4 outline-none max-md:pb-24 md:p-8">
-        <div className="mx-auto max-w-3xl">{children}</div>
+        {/* The dashboard is a grid. Text and forms are easier to read in a narrow column. */}
+        <div className={`mx-auto ${page === 'dashboard' ? 'max-w-7xl' : 'max-w-3xl'}`}>{children}</div>
       </main>
     </div>
   )

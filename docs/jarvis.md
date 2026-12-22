@@ -10,8 +10,8 @@ The design decisions and stages for turning the PAIOS frontend into a personal c
 |---|---|---|
 | 0 | Branch up to date with `main` | Done |
 | 1 | Design tokens and dark theme | Done |
-| 2 | Shell and navigation | Built, awaiting review |
-| 3 | Dashboard widgets | Planned |
+| 2 | Shell and navigation | Done |
+| 3 | Dashboard widgets | Built, awaiting review |
 | 4 | Orb and assistant status | Planned |
 | 5 | Command bar (visual only) | Planned |
 | 6 | Remaining pages, accessibility, documentation | Planned |
@@ -87,7 +87,9 @@ The design decisions and stages for turning the PAIOS frontend into a personal c
 - **The phone header has no glass.** A blurred parent would trap the fixed bottom bar inside it.
 - Choosing a page in the menu scrolls to the top, because the menu now stays in view while scrolling. The browser's Back button is left alone.
 - The five menu icons are small inline drawings, so no icon package is needed.
-- The dashboard gets a wide grid. Forms and reviews keep a readable width.
+- The dashboard is a wide grid. Every other page keeps a readable width.
+- **Two independent columns,** not rows of cards, so a short panel leaves no gap beside a tall one. The left holds what to act on (focus, attention), the right the overview (plan, trading, areas). On phones and tablets they stack in that order, so overdue work comes before plan progress.
+- **The first focus pick is highlighted** because the server put it first. The number says the same without colour.
 
 ### Data and state
 - The dashboard still makes one request on load. Widgets receive props and do not fetch.
@@ -100,9 +102,9 @@ src/
   shell/        AppShell, Navigation, SystemStatus
   features/
     assistant/  Orb, CommandBar (M5's briefing can join it)
-    dashboard/  DashboardPage + FocusPanel, PlanCard, AttentionPanel, TradingPanel, AreaGrid
+    dashboard/  DashboardPage + FocusPanel, PlanCard, AttentionPanel, TradingPanel, AreaPanel
     day/ history/ projects/ tasks/
-  components/   Badge, Form, LoadError, styles.ts
+  components/   Badge, Form, LoadError, ProgressBar, styles.ts
   hooks/        + useBackendStatus, shared by the status text and the orb
 ```
 
@@ -122,20 +124,19 @@ Every stage ends with all tests, the build and lint passing, a browser check at 
 - **Tests:** one new test for `LoadError`; the existing 68 pass unedited.
 - **Result:** no hard-coded light colours remain. The lowest text contrast measured in the browser was 6.6:1 against a target of 4.5:1, with no sideways scrolling.
 
-### Stage 2: Shell and navigation (built, awaiting review)
+### Stage 2: Shell and navigation (done)
 - **Objective:** a sidebar on desktop, a bottom bar on phones, and light behind the glass.
 - **Files:** `App.tsx`, `App.test.tsx`, `index.css`, `LoadError.tsx`, the top spacing of the five pages.
 - **Created:** `AppShell`, `Navigation`, `SystemStatus`, `useBackendStatus`.
 - **Tests:** three new ones: the status updates when the window regains focus, the skip button moves focus without changing page, and the menu scrolls to the top only when the page changes in this tab. The existing tests already cover reaching all five pages and marking the current one, and pass unedited.
 - **Result:** checked in the browser at 375, 768 and 1440 px. There is no sideways scrolling, the bottom bar never covers the focused control or the last row, and the lowest measured text contrast is 6.6:1.
-- **Until Stage 3:** the dashboard keeps its narrow single column.
 
-### Stage 3: Dashboard widgets
+### Stage 3: Dashboard widgets (built, awaiting review)
 - **Objective:** a command-center grid with the focus picks most prominent.
-- **Files:** `src/features/dashboard/*`.
-- **Create:** `FocusPanel`, `PlanCard`, `AttentionPanel`, `TradingPanel`, `AreaGrid`. `DashboardPage` keeps loading, errors and the add action.
-- **Tests:** existing dashboard tests pass unedited, plus one for plan progress.
-- **Accept when:** there is still one request on load, and order, reasons and counts match the server's.
+- **Files:** `src/features/dashboard/*`, `AppShell.tsx` (page width), `HistoryPage.tsx` (shared progress bar).
+- **Created:** `FocusPanel`, `PlanCard`, `AttentionPanel`, `TradingPanel` and `AreaPanel`, with `Panel` and `TaskRows` shared between them, and `ProgressBar` in `components/`. `DashboardPage` keeps loading, errors and the add action.
+- **Tests:** one new test for plan progress; existing dashboard tests pass unedited, including the one that allows a single request on load.
+- **Result:** checked in the browser at 375, 768, 1024 and 1440 px, with no sideways scrolling. `reasons.ts` and the API calls are unchanged, so order, reasons and counts are still the server's.
 
 ### Stage 4: Orb and assistant status
 - **Objective:** the visual centrepiece, showing real system state.

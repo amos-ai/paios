@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react'
 import { getHistory, getToday, type DaySummary } from '../../api/days.ts'
 import Badge from '../../components/Badge.tsx'
 import LoadError from '../../components/LoadError.tsx'
+import ProgressBar from '../../components/ProgressBar.tsx'
 import { CARD, INPUT, LIST } from '../../components/styles.ts'
 import { addDays, formatDay } from '../../dates.ts'
 import { useLoad } from '../../hooks/useLoad.ts'
@@ -94,15 +95,7 @@ function Days({ today, days }: { today: string; days: DaySummary[] }) {
                 {day.date === today && <Badge tone="neutral">In progress</Badge>}
               </p>
             </div>
-            {day.planned > 0 && (
-              // The numbers above say the same, so the bar is hidden from screen readers.
-              <div aria-hidden="true" className="mt-2 h-2 rounded bg-raised">
-                <div
-                  className="h-2 rounded bg-accent"
-                  style={{ width: `${(day.completed / day.planned) * 100}%` }}
-                />
-              </div>
-            )}
+            {day.planned > 0 && <ProgressBar done={day.completed} total={day.planned} />}
           </li>
         ))}
       </ul>

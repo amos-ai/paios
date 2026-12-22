@@ -112,3 +112,17 @@ test('points to creating a task when there is none, and can retry', async () => 
 
   expect(await screen.findByRole('link', { name: 'Create one' })).toHaveAttribute('href', '#tasks')
 })
+
+test("shows how far today's plan is", async () => {
+  stubApi({
+    [DASHBOARD]: () =>
+      Response.json(dashboard({ plan: { planned: 4, completed: 1, outcomesSet: 2, outcomesAchieved: 1 } })),
+  })
+
+  render(<DashboardPage />)
+
+  const plan = within(await screen.findByRole('region', { name: "Today's plan" }))
+  expect(plan.getByText('1 of 4 tasks done.')).toBeInTheDocument()
+  expect(plan.getByText('1 of 2 outcomes achieved.')).toBeInTheDocument()
+  expect(plan.getByRole('link', { name: 'Open today' })).toHaveAttribute('href', '#today')
+})
