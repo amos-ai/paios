@@ -3,7 +3,10 @@ package dev.paios.project;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -13,11 +16,14 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 
+import dev.paios.common.ConflictException;
 import dev.paios.common.ResourceNotFoundException;
 import dev.paios.project.dto.ProjectRequest;
 import dev.paios.project.dto.ProjectResponse;
 
 import org.junit.jupiter.api.Test;
+import org.mockito.InOrder;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.test.util.ReflectionTestUtils;
 
 class ProjectServiceTest {
@@ -27,7 +33,9 @@ class ProjectServiceTest {
     private static final Instant NOW_MICROS = Instant.parse("2026-01-15T10:00:00.123456Z");
 
     private final ProjectRepository repository = mock(ProjectRepository.class);
-    private final ProjectService service = new ProjectService(repository, Clock.fixed(NOW, ZoneOffset.UTC));
+    private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
+    private final ProjectService service =
+            new ProjectService(repository, Clock.fixed(NOW, ZoneOffset.UTC), events);
 
     @Test
     void createStampsBothTimesFromTheClock() {
@@ -68,11 +76,33 @@ class ProjectServiceTest {
     }
 
     @Test
+    void deletingAnnouncesItFirst() {
+        Project project = existing(1, "Mistake", ProjectCategory.RESTOS, Priority.LOW, ProjectStatus.PLANNED);
+
+        service.delete(1);
+
+        InOrder order = inOrder(events, repository);
+        order.verify(events).publishEvent(new ProjectDeleted(1));
+        order.verify(repository).delete(project);
+    }
+
+    @Test
+    void aListenerCanStopTheDeletion() {
+        existing(1, "Busy", ProjectCategory.RESTOS, Priority.LOW, ProjectStatus.ACTIVE);
+        doThrow(new ConflictException("in use")).when(events).publishEvent(new ProjectDeleted(1));
+
+        assertThatThrownBy(() -> service.delete(1)).isInstanceOf(ConflictException.class);
+
+        verify(repository, never()).delete(any());
+    }
+
+    @Test
     void missingProjectIsNotFound() {
         when(repository.findById(7L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.get(7)).isInstanceOf(ResourceNotFoundException.class);
         assertThatThrownBy(() -> service.archive(7)).isInstanceOf(ResourceNotFoundException.class);
+        assertThatThrownBy(() -> service.delete(7)).isInstanceOf(ResourceNotFoundException.class);
     }
 
     @Test

@@ -39,3 +39,8 @@ export function updateProject(id: number, input: ProjectInput) {
 export function archiveProject(id: number) {
   return request<Project>(`/api/projects/${id}/archive`, 'PUT')
 }
+
+/** Refused with 409 while the project still has tasks. */
+export function deleteProject(id: number) {
+  return request<void>(`/api/projects/${id}`, 'DELETE')
+}

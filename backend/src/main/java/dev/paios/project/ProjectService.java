@@ -11,6 +11,7 @@ import dev.paios.common.ResourceNotFoundException;
 import dev.paios.project.dto.ProjectRequest;
 import dev.paios.project.dto.ProjectResponse;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,10 +29,12 @@ public class ProjectService {
 
     private final ProjectRepository repository;
     private final Clock clock;
+    private final ApplicationEventPublisher events;
 
-    ProjectService(ProjectRepository repository, Clock clock) {
+    ProjectService(ProjectRepository repository, Clock clock, ApplicationEventPublisher events) {
         this.repository = repository;
         this.clock = clock;
+        this.events = events;
     }
 
     /** With no status, archived projects are left out. */
@@ -76,6 +79,14 @@ public class ProjectService {
         Project project = find(id);
         project.archive(now());
         return toResponse(project);
+    }
+
+    /** Only a project without tasks: the task module refuses otherwise. */
+    @Transactional
+    public void delete(long id) {
+        Project project = find(id);
+        events.publishEvent(new ProjectDeleted(project.getId()));
+        repository.delete(project);
     }
 
     private Project find(long id) {

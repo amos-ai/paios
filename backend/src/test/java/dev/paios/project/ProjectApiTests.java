@@ -1,6 +1,7 @@
 package dev.paios.project;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -176,6 +177,38 @@ class ProjectApiTests {
     void updatingOrArchivingAnUnknownIdIsNotFound() throws Exception {
         putJson(Long.MAX_VALUE, VALID).andExpect(status().isNotFound());
         mvc.perform(put("/api/projects/{id}/archive", Long.MAX_VALUE)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void deletesAnEmptyProject() throws Exception {
+        int id = createProject();
+
+        mvc.perform(delete("/api/projects/{id}", id)).andExpect(status().isNoContent());
+        flushAndClear();
+
+        mvc.perform(get("/api/projects/{id}", id)).andExpect(status().isNotFound());
+        mvc.perform(delete("/api/projects/{id}", id)).andExpect(status().isNotFound());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"TODO, ACTIVE", "DONE, ACTIVE", "TODO, ARCHIVED"})
+    void refusesToDeleteAProjectWithTasksUntilTheyAreGone(String taskStatus, String projectStatus) throws Exception {
+        int id = createProject();
+        String task = mvc.perform(post("/api/tasks").contentType(MediaType.APPLICATION_JSON).content("""
+                {"projectId":%d,"title":"Write CV","priority":"HIGH","status":"%s"}""".formatted(id, taskStatus)))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        putJson(id, VALID.replace("ACTIVE", projectStatus)).andExpect(status().isOk());
+
+        mvc.perform(delete("/api/projects/{id}", id))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail", containsString("1 task,")));
+        mvc.perform(get("/api/projects/{id}", id)).andExpect(status().isOk());
+
+        int taskId = JsonPath.read(task, "$.id");
+        mvc.perform(delete("/api/tasks/{id}", taskId)).andExpect(status().isNoContent());
+        mvc.perform(delete("/api/projects/{id}", id)).andExpect(status().isNoContent());
+        flushAndClear();
     }
 
     private int createProject() throws Exception {

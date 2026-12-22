@@ -268,7 +268,7 @@ flowchart LR
     root --> br["/briefings"]
 
     pj --> pj1["GET list (status)<br/>POST create"]
-    pj --> pj2["/{id}<br/>GET, PUT"]
+    pj --> pj2["/{id}<br/>GET, PUT, DELETE"]
     pj2 --> pj3["/archive<br/>PUT"]
     tk --> tk1["GET list (projectId, status, priority, sort)<br/>POST create"]
     tk --> tk2["/{id}<br/>GET, PUT, DELETE"]

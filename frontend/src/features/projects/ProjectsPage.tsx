@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { archiveProject, type Project } from '../../api/projects.ts'
+import { archiveProject, deleteProject, type Project } from '../../api/projects.ts'
 import { PRIMARY_BUTTON } from '../../components/styles.ts'
 import ProjectForm from './ProjectForm.tsx'
 import ProjectList from './ProjectList.tsx'
@@ -10,22 +10,32 @@ export default function ProjectsPage() {
   // The open form: a project being edited, 'new', or none.
   const [editing, setEditing] = useState<Project | 'new' | null>(null)
   const [showArchived, setShowArchived] = useState(false)
-  const [archivingId, setArchivingId] = useState<number | null>(null)
+  const [busyId, setBusyId] = useState<number | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const { projects, error, reload } = useProjects(showArchived)
 
-  async function archive(project: Project) {
-    setArchivingId(project.id)
+  async function act(project: Project, verb: string, action: () => Promise<unknown>) {
+    setBusyId(project.id)
     setActionError(null)
     try {
-      await archiveProject(project.id)
-      // Saving an open form for this project would silently restore it.
+      await action()
+      // Saving an open form for this project would silently restore it, or fail after a delete.
       setEditing((open) => (open !== 'new' && open?.id === project.id ? null : open))
       reload()
     } catch (e) {
-      setActionError(`Could not archive ${project.name}: ${(e as Error).message}`)
+      setActionError(`Could not ${verb} ${project.name}: ${(e as Error).message}`)
     } finally {
-      setArchivingId(null)
+      setBusyId(null)
+    }
+  }
+
+  function archive(project: Project) {
+    act(project, 'archive', () => archiveProject(project.id))
+  }
+
+  function remove(project: Project) {
+    if (window.confirm(`Delete "${project.name}"? This cannot be undone.`)) {
+      act(project, 'delete', () => deleteProject(project.id))
     }
   }
 
@@ -95,7 +105,13 @@ export default function ProjectsPage() {
           {projects.length === 0 ? (
             <p className="text-slate-600">{showArchived ? 'No archived projects.' : 'No projects yet.'}</p>
           ) : (
-            <ProjectList projects={projects} archivingId={archivingId} onEdit={setEditing} onArchive={archive} />
+            <ProjectList
+              projects={projects}
+              busyId={busyId}
+              onEdit={setEditing}
+              onArchive={archive}
+              onDelete={remove}
+            />
           )}
         </>
       )}

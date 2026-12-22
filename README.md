@@ -29,6 +29,7 @@ Start the backend from the `backend` folder: it reads `../.env`.
 | `GET /api/projects/{id}` | Read |
 | `PUT /api/projects/{id}` | Replace, also how an archived project is restored |
 | `PUT /api/projects/{id}/archive` | Archive |
+| `DELETE /api/projects/{id}` | Delete. Refused with 409 while the project has tasks, finished ones included |
 
 Body: `name`, `category`, `priority`, `status` (required) and `objective` (optional).
 

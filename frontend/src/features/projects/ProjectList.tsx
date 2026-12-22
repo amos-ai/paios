@@ -6,13 +6,14 @@ import { CATEGORY_LABELS, STATUS_LABELS, STATUS_TONES } from './labels.ts'
 
 interface Props {
   projects: Project[]
-  /** The project currently being archived, if any. */
-  archivingId: number | null
+  /** The project currently being archived or deleted, if any. */
+  busyId: number | null
   onEdit: (project: Project) => void
   onArchive: (project: Project) => void
+  onDelete: (project: Project) => void
 }
 
-export default function ProjectList({ projects, archivingId, onEdit, onArchive }: Props) {
+export default function ProjectList({ projects, busyId, onEdit, onArchive, onDelete }: Props) {
   return (
     <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200">
       {projects.map((project) => (
@@ -28,7 +29,7 @@ export default function ProjectList({ projects, archivingId, onEdit, onArchive }
               <p className="mt-2 text-sm break-words whitespace-pre-line text-slate-700">{project.objective}</p>
             )}
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <button
               type="button"
               className={BUTTON}
@@ -42,12 +43,21 @@ export default function ProjectList({ projects, archivingId, onEdit, onArchive }
                 type="button"
                 className={BUTTON}
                 aria-label={`Archive ${project.name}`}
-                disabled={archivingId === project.id}
+                disabled={busyId === project.id}
                 onClick={() => onArchive(project)}
               >
                 Archive
               </button>
             )}
+            <button
+              type="button"
+              className={`${BUTTON} text-red-700`}
+              aria-label={`Delete ${project.name}`}
+              disabled={busyId === project.id}
+              onClick={() => onDelete(project)}
+            >
+              Delete
+            </button>
           </div>
         </li>
       ))}

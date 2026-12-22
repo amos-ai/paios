@@ -40,7 +40,7 @@ Spring Boot modular monolith (bound to 127.0.0.1)
 ```
 
 - Each module has controller, service and repository. Modules call each other through services, never another module's repository.
-- `planning` uses `task` through its service. `task` does not know about planning: deleting a task publishes an event that `planning` handles in the same transaction.
+- `planning` uses `task` through its service. `task` does not know about planning: deleting a task publishes an event that `planning` handles in the same transaction. In the same way, deleting a project publishes an event that `task` refuses while the project has tasks.
 - `priority` is plain Java with no Spring or database code, so it is quick to test exhaustively.
 - `AiClient` is the one interface I add on purpose: tests substitute a fake and never spend money.
 - A `Clock` bean and a configured timezone define "today", so date logic is testable.
@@ -139,8 +139,8 @@ daily_briefings                     -- planned for M5, not created yet
 | Method | Path | Purpose |
 |---|---|---|
 | GET, POST | `/api/projects` | List (`?status=`, archived hidden by default), create |
-| GET, PUT | `/api/projects/{id}` | Read, replace |
-| PUT | `/api/projects/{id}/archive` | Archive. Projects are not deleted |
+| GET, PUT, DELETE | `/api/projects/{id}` | Read, replace, delete (409 while it has tasks) |
+| PUT | `/api/projects/{id}/archive` | Archive |
 | GET, POST | `/api/tasks` | List (`?projectId=&status=&priority=&sort=`, open tasks by default), create |
 | GET, PUT, DELETE | `/api/tasks/{id}` | Read, replace, delete |
 | PATCH | `/api/tasks/{id}/status` | Quick status change |
@@ -161,6 +161,7 @@ Task rules:
 - Finished tasks are marked `DONE`, which hides them from the default list. There is no task archive; delete is for mistakes.
 - A task is overdue when it is not `DONE` and was due before today.
 - Archiving a project keeps its tasks and hides them from the default list. No task can be added or moved into it.
+- Only a project with no tasks, finished ones included, can be deleted. Archive is for projects that are over; delete is for mistakes.
 
 Planning rules:
 - Only open tasks of projects that are not archived can be added to a plan. What is already on a plan stays.

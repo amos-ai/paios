@@ -10,9 +10,11 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import dev.paios.common.ConflictException;
 import dev.paios.common.InvalidFieldException;
 import dev.paios.common.ResourceNotFoundException;
 import dev.paios.project.Priority;
+import dev.paios.project.ProjectDeleted;
 import dev.paios.project.ProjectService;
 import dev.paios.project.ProjectStatus;
 import dev.paios.project.dto.ProjectResponse;
@@ -20,6 +22,7 @@ import dev.paios.task.dto.TaskRequest;
 import dev.paios.task.dto.TaskResponse;
 
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -114,6 +117,16 @@ public class TaskService {
         Task task = find(id);
         events.publishEvent(new TaskDeleted(task.getId(), task.getTitle(), task.getCompletedAt()));
         repository.delete(task);
+    }
+
+    /** Runs inside the deleting transaction. Refuses rather than deleting work along with the project. */
+    @EventListener
+    public void projectDeleted(ProjectDeleted event) {
+        long count = repository.countByProjectId(event.id());
+        if (count > 0) {
+            throw new ConflictException("It still has %d %s, counting finished ones. Delete them first, or archive the project."
+                    .formatted(count, count == 1 ? "task" : "tasks"));
+        }
     }
 
     private Task find(long id) {

@@ -123,3 +123,42 @@ test('closes the edit form when its project is archived', async () => {
 
   await vi.waitFor(() => expect(screen.queryByRole('form')).not.toBeInTheDocument())
 })
+
+test('deletes only after confirmation, and closes the form of the deleted project', async () => {
+  let deleted = false
+  const confirm = vi.fn(() => false)
+  vi.stubGlobal('confirm', confirm)
+  const fetch = stubApi({
+    'GET /api/projects': () => Response.json(deleted ? [] : [project()]),
+    'DELETE /api/projects/1': () => {
+      deleted = true
+      return new Response(null, { status: 204 })
+    },
+  })
+
+  render(<ProjectsPage />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit Portfolio' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Delete Portfolio' }))
+  expect(confirm).toHaveBeenCalledWith('Delete "Portfolio"? This cannot be undone.')
+  expect(fetch.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(false)
+
+  confirm.mockReturnValue(true)
+  fireEvent.click(screen.getByRole('button', { name: 'Delete Portfolio' }))
+
+  expect(await screen.findByText('No projects yet.')).toBeInTheDocument()
+  expect(screen.queryByRole('form')).not.toBeInTheDocument()
+})
+
+test('says why a project with tasks cannot be deleted', async () => {
+  vi.stubGlobal('confirm', () => true)
+  stubApi({
+    'GET /api/projects': () => Response.json([project()]),
+    'DELETE /api/projects/1': () => Response.json({ detail: 'It still has 2 tasks' }, { status: 409 }),
+  })
+
+  render(<ProjectsPage />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Delete Portfolio' }))
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('Could not delete Portfolio: It still has 2 tasks')
+  expect(screen.getByRole('heading', { name: 'Portfolio' })).toBeInTheDocument()
+})
