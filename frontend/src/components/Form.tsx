@@ -15,7 +15,7 @@ interface PanelProps {
 
 export function FormPanel({ title, submitLabel, saving, failure, onSubmit, onCancel, children }: PanelProps) {
   return (
-    <form onSubmit={onSubmit} aria-label={title} className="space-y-3 rounded-lg border border-line bg-surface p-4">
+    <form onSubmit={onSubmit} aria-label={title} className="space-y-3 rounded-2xl border border-line bg-surface p-5">
       <h3 className="font-semibold break-words">{title}</h3>
       {failure && (
         <p role="alert" className="text-sm text-danger">

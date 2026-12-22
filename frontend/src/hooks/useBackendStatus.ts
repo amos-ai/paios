@@ -1,27 +1,25 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { isBackendUp } from '../api/health.ts'
 
 export type BackendStatus = 'checking' | 'online' | 'unreachable'
 
-/** Checked on load and whenever the window regains focus, so it does not go stale in an open tab. */
+/** Checked on load, whenever the window regains focus, and on recheck, so it does not go stale in an open tab. */
 export function useBackendStatus() {
   const [status, setStatus] = useState<BackendStatus>('checking')
+  const latest = useRef(0)
 
-  useEffect(() => {
+  const recheck = useCallback(async () => {
     // Only the newest check counts: a slow earlier one must not overwrite it.
-    let latest = 0
-    async function check() {
-      const current = ++latest
-      const up = await isBackendUp()
-      if (current === latest) setStatus(up ? 'online' : 'unreachable')
-    }
-    check()
-    window.addEventListener('focus', check)
-    return () => {
-      latest = -1
-      window.removeEventListener('focus', check)
-    }
+    const current = ++latest.current
+    const up = await isBackendUp()
+    if (current === latest.current) setStatus(up ? 'online' : 'unreachable')
   }, [])
 
-  return status
+  useEffect(() => {
+    recheck()
+    window.addEventListener('focus', recheck)
+    return () => window.removeEventListener('focus', recheck)
+  }, [recheck])
+
+  return { status, recheck }
 }

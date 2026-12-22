@@ -13,8 +13,8 @@
   --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
 
   /* Backgrounds, from the page up */
-  --color-canvas: #070b18;
-  --color-surface: #0f172b;
+  --color-canvas: #040817;
+  --color-surface: #0c1428;
   --color-raised: #1a2540;
 
   /* line only separates. control outlines things you can use, so it is at least 3:1. */
@@ -32,16 +32,54 @@
   --color-danger: #ff8f9c;
   --color-warning: #ffc861;
   --color-success: #5ee6a8;
+
+  /* Areas in charts, in hierarchy order. Never for text or states. */
+  --color-area-1: #199ec9;
+  --color-area-2: #8a63e8;
+  --color-area-3: #d55181;
+  --color-area-4: #c98500;
+
+  /* Only transform and opacity move. Use with motion-safe. */
+  --animate-sway: sway 14s ease-in-out infinite alternate;
+  --animate-sway-back: sway 14s ease-in-out infinite alternate-reverse;
+  --animate-breathe: breathe 5s ease-in-out infinite;
+
+  @keyframes sway {
+    from {
+      transform: rotate(-5deg);
+    }
+    to {
+      transform: rotate(6deg);
+    }
+  }
+
+  @keyframes breathe {
+    50% {
+      transform: scale(0.94);
+      opacity: 0.8;
+    }
+  }
 }
 
 /* A translucent panel. Do not nest them: each blur costs drawing time and weakens the text. */
 @utility glass {
   background-color: color-mix(in srgb, var(--color-surface) 80%, transparent);
+  /* Any more purple and button borders in that corner become hard to see. */
+  background-image: linear-gradient(135deg, transparent 55%, color-mix(in srgb, var(--color-glow) 14%, transparent));
   backdrop-filter: blur(12px);
 
   @media (prefers-reduced-transparency: reduce) {
     background-color: var(--color-surface);
     backdrop-filter: none;
+  }
+}
+
+/* The one link that stands out on the dashboard. */
+@utility call {
+  background-image: linear-gradient(90deg, #5b2fc4, #1a55c4);
+
+  &:hover {
+    background-image: linear-gradient(90deg, #6a3dd6, #2361d6);
   }
 }
 

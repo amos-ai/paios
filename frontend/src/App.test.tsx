@@ -104,3 +104,30 @@ test('scrolls to the top for a new page, but not when the link opens in a new ta
   expect(document.documentElement.scrollTop).toBe(0)
   expect(await screen.findByText('No tasks match.')).toBeInTheDocument()
 })
+
+test('offers shortcuts to real pages on the dashboard', async () => {
+  stubApi(routes)
+  render(<App />)
+
+  fireEvent.click(screen.getByRole('link', { name: 'Open my projects' }))
+
+  expect(await screen.findByRole('heading', { name: 'Projects' })).toBeInTheDocument()
+  expect(screen.queryByRole('navigation', { name: 'Shortcuts' })).not.toBeInTheDocument()
+})
+
+test('checks the backend again when the dashboard is retried', async () => {
+  let up = false
+  stubApi({
+    ...routes,
+    'GET /actuator/health': () => Response.json({ status: up ? 'UP' : 'DOWN' }),
+    'GET /api/dashboard': () => (up ? Response.json(dashboard()) : new Response('', { status: 500 })),
+  })
+
+  render(<App />)
+  await screen.findByText('Systems offline')
+  up = true
+  fireEvent.click(await screen.findByRole('button', { name: 'Try again' }))
+
+  expect(await screen.findByText('Backend is up')).toBeInTheDocument()
+  expect(screen.queryByText('Systems offline')).not.toBeInTheDocument()
+})

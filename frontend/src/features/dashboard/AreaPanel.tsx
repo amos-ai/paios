@@ -1,21 +1,31 @@
 import type { Dashboard } from '../../api/dashboard.ts'
 import { CATEGORY_LABELS } from '../projects/labels.ts'
+import AreaRing from './AreaRing.tsx'
+import { AREA_COLOURS } from './areas.ts'
 import Panel from './Panel.tsx'
 
 export default function AreaPanel({ areas }: { areas: Dashboard['areas'] }) {
   return (
-    <Panel title="Open tasks by area">
-      <dl className="divide-y divide-line">
-        {areas.map((area) => (
-          <div key={area.category} className="flex items-center justify-between gap-3 py-2">
-            <dt className="text-sm text-muted">{CATEGORY_LABELS[area.category]}</dt>
-            <dd className="text-right">
-              <span className="block text-xl font-semibold">{area.open}</span>
-              {area.urgent > 0 && <span className="text-xs whitespace-nowrap text-muted">{area.urgent} overdue or due</span>}
-            </dd>
-          </div>
-        ))}
-      </dl>
+    <Panel title="Open tasks by area" icon="M5 20v-6M12 20V4M19 20v-9">
+      <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-4">
+        <AreaRing areas={areas} />
+        <dl className="min-w-44 flex-1 space-y-3">
+          {areas.map((area) => (
+            <div key={area.category} className="flex items-start justify-between gap-3">
+              <dt className="flex items-center gap-2 text-sm">
+                <span aria-hidden="true" className={`size-2.5 shrink-0 rounded-full ${AREA_COLOURS[area.category].dot}`} />
+                {CATEGORY_LABELS[area.category]}
+              </dt>
+              <dd className="text-right text-sm font-semibold">
+                {area.open}
+                {area.urgent > 0 && (
+                  <span className="block text-xs font-normal whitespace-nowrap text-muted">{area.urgent} overdue or due</span>
+                )}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </div>
     </Panel>
   )
 }

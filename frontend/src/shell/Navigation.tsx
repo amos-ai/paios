@@ -1,4 +1,5 @@
 import type { Route } from '../routes.ts'
+import { toTop } from '../scroll.ts'
 
 /** icon is the path of a 24 by 24 outline drawing. */
 const PAGES: { page: Route['page']; hash: string; name: string; icon: string }[] = [
@@ -21,12 +22,8 @@ export default function Navigation({ current }: { current: Route['page'] }) {
           key={hash}
           href={hash}
           aria-current={page === current ? 'page' : undefined}
-          // The menu stays in view while scrolling, so a new page would otherwise open halfway down.
-          // With a key held the link opens elsewhere and this page stays as it is.
-          onClick={(e) => {
-            if (!e.metaKey && !e.ctrlKey && !e.shiftKey) document.documentElement.scrollTop = 0
-          }}
-          className="flex items-center gap-3 rounded text-muted -outline-offset-2 hover:text-ink aria-[current=page]:font-medium aria-[current=page]:text-accent max-md:flex-1 max-md:flex-col max-md:gap-1 max-md:rounded-none max-md:border-t-2 max-md:border-transparent max-md:py-2 max-md:aria-[current=page]:border-accent max-md:text-xs md:px-3 md:py-2 md:hover:bg-raised md:aria-[current=page]:bg-accent/10"
+          onClick={toTop}
+          className="flex items-center gap-3 rounded-xl border-transparent text-muted -outline-offset-2 hover:text-ink aria-[current=page]:font-medium aria-[current=page]:text-accent max-md:flex-1 max-md:flex-col max-md:gap-1 max-md:rounded-none max-md:border-t-2 max-md:py-2 aria-[current=page]:border-accent/60 max-md:aria-[current=page]:border-accent max-md:text-xs md:border md:px-4 md:py-3 md:hover:bg-raised md:aria-[current=page]:bg-accent/15"
         >
           <svg
             aria-hidden="true"

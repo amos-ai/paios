@@ -1,9 +1,9 @@
 # PAIOS: MVP Technical Specification
 
 ## Context
-PAIOS is a single-user productivity app that tracks projects and tasks, supports daily planning and reviews, and will produce an AI daily briefing that respects a fixed priority hierarchy. M0 to M4 are built. The order of milestones changed after M2: daily planning and reviews became M3.
+PAIOS is a single-user productivity app that tracks projects and tasks, supports daily planning and reviews, and will produce an AI daily briefing that respects a fixed priority hierarchy. M0 to M4 are built, and M4.5, a visual redesign, is in progress. The order of milestones changed after M2: daily planning and reviews became M3.
 
-**Current state:** M0 to M3 are merged into `main`; M4 is complete on `m4-development`, awaiting review. The project runs on Java 25 with the Maven 3.10.2 wrapper, Node 24 and PostgreSQL 18, which runs locally with a `paios` database for the app and `paios_test` for tests (`scripts/setup-db.sh` creates both). `psql` is not on the PATH, so the setup script finds PostgreSQL's own copy. Docker is not used.
+**Current state:** M0 to M4 are merged into `main`. M4.5 is on `m4.5-development-visual`: stages 0 to 5 are built and reviewed, stage 6 (the remaining pages and documentation) is next. The project runs on Java 25 with the Maven 3.10.2 wrapper, Node 24 and PostgreSQL 18, which runs locally with a `paios` database for the app and `paios_test` for tests (`scripts/setup-db.sh` creates both). `psql` is not on the PATH, so the setup script finds PostgreSQL's own copy. Docker is not used.
 
 ## 1. Requirements analysis
 
@@ -53,6 +53,7 @@ Spring Boot modular monolith (bound to 127.0.0.1)
 | Official `anthropic-java` SDK | Typed structured outputs, retries | Hand-written HTTP |
 | Real PostgreSQL in tests (`paios_test` database) | Same behaviour as the app | H2 (differs), Testcontainers (needs Docker) |
 | No TanStack Query or React Router yet | The URL hash and two small hooks are enough for five pages | Redux |
+| Dark theme from named colour tokens, inline SVG for the orb and the area ring | One look to check, sharp at any size, no new packages. Reasons in [jarvis.md](jarvis.md) | Light/dark switch, component, animation or chart library |
 | No login, localhost only | One user, one machine | Spring Security (required before any deployment) |
 
 ### AI integration
@@ -77,7 +78,7 @@ Spring Boot modular monolith (bound to 127.0.0.1)
 
 **In:** project and task CRUD, statuses and priorities, due dates, daily plans and reviews with history, dashboard, focus policy, daily briefing with history.
 
-**"AI Chief of Staff" in the MVP means the daily briefing.** No chat.
+**"AI Chief of Staff" in the MVP means the daily briefing.** No chat. The dashboard already has an assistant panel, but it only greets you, shows whether the backend is reachable and says that the briefing is not available yet. Its command input is disabled.
 
 **Out:** authentication, deployment, goals module, recurring tasks, calendar and email integration, notifications, scheduled generation, analytics beyond planned-task completion, trading data or advice.
 
@@ -178,7 +179,7 @@ Errors use RFC 9457 `ProblemDetail` from one `@RestControllerAdvice`: 400 valida
 ```
 paios/
   README.md  .gitignore  .env.example
-  docs/spec.md
+  docs/           # spec.md, spec_diagram.md, jarvis.md (visual design), review-code.md
   backend/
     pom.xml
     src/main/java/dev/paios/
@@ -195,8 +196,10 @@ paios/
   frontend/
     src/
       api/          # typed client and DTO types
-      features/     # dashboard/ day/ history/ projects/ tasks/, later briefing/
-      components/   # shared UI
+      shell/        # layout, navigation, backend status
+      features/     # assistant/ dashboard/ day/ history/ projects/ tasks/, later briefing/
+      components/   # shared UI and styles
+      hooks/        # loading, saving, URL hash, backend status
 ```
 
 ## 7. Security and integration risks
@@ -223,10 +226,11 @@ paios/
 | M2 | Tasks, backend and UI | Manage tasks and change status | 3-4 |
 | M3 | Daily planning and reviews | Plan, execute, review a day and see history | 6-8 |
 | M4 | Focus policy and dashboard | Policy tests cover each rule, focus can be added to a day's plan | 5-7 |
+| M4.5 | Visual redesign, frontend only ([jarvis.md](jarvis.md)) | Every page shares the new look, all M0 to M4 features still work, nothing claims an AI ability that does not exist | Not estimated |
 | M5 | AI briefing | A real briefing is generated, saved and shown | 4-5 |
 | M6 | Hardening | Error states, README, test gaps closed | 3-4 |
 
-The hours are estimates of total milestone effort, not development time alone and not tracked actuals: design, coding, tests, documentation and your review of each milestone. M0 to M6 add up to **26-35 focused hours**.
+The hours are estimates of total milestone effort, not development time alone and not tracked actuals: design, coding, tests, documentation and your review of each milestone. M0 to M6 add up to **26-35 focused hours**. M4.5 was added after M4 and is not in that total.
 
 Tests are written inside each milestone: JUnit and Mockito for services and policy, Spring Boot integration tests for the API, Vitest with React Testing Library for key components.
 
@@ -235,15 +239,16 @@ Tests are written inside each milestone: JUnit and Mockito for services and poli
 **Total milestone effort: 26-35 focused hours for M0 to M6**, as estimated in section 8. It includes review, not only development. The first plan assumed two days (18-22 hours); daily planning and reviews was added after M2, so the two-day target no longer applies.
 
 - **Built:** M0 to M4 (19-26 of the estimated hours).
-- **Remaining:** M5 and M6 (7-9 of the estimated hours).
-- **Not in scope:** polished design, deployment, authentication, broad frontend coverage.
+- **In progress:** M4.5, with only stage 6 left (not in the estimate).
+- **Remaining after it:** M5 and M6 (7-9 of the estimated hours).
+- **Not in scope:** deployment, authentication, broad frontend coverage.
 - **Cut first:** briefing history screen, filters, frontend tests beyond the main pages.
 
 Time spent reviewing each milestone so you can explain it in interviews is part of that estimate. It serves your main priority.
 
 ## Verification (after implementation)
 - `cd backend && ./mvnw verify`
-- `cd frontend && npm test && npm run build`
+- `cd frontend && npm test && npm run build && npm run lint`
 - Manual run: create one project per area with overdue and future tasks, check the dashboard order against the focus policy, generate a briefing, then unset the API key and confirm the dashboard still works.
 
 ## Decisions for you

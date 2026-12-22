@@ -28,7 +28,7 @@ export default function SuggestedTasks({ date, isToday, chosen, onAdd }: Props) 
   return (
     <div>
       <h4 className="text-sm font-medium">Suggested</h4>
-      <ul aria-label="Suggested tasks" className="divide-y divide-line rounded border border-line bg-canvas">
+      <ul aria-label="Suggested tasks" className="divide-y divide-line rounded-xl border border-line bg-canvas">
         {suggestions.map((item) => (
           <li key={item.task.id} className="flex flex-wrap items-center justify-between gap-2 p-2">
             <div className="min-w-0 flex-1 basis-64">

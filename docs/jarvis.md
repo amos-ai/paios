@@ -11,9 +11,9 @@ The design decisions and stages for turning the PAIOS frontend into a personal c
 | 0 | Branch up to date with `main` | Done |
 | 1 | Design tokens and dark theme | Done |
 | 2 | Shell and navigation | Done |
-| 3 | Dashboard widgets | Built, awaiting review |
-| 4 | Orb and assistant status | Planned |
-| 5 | Command bar (visual only) | Planned |
+| 3 | Dashboard widgets | Done |
+| 4 | Orb and assistant status | Done |
+| 5 | Command bar, and the layout from the reference image | Done |
 | 6 | Remaining pages, accessibility, documentation | Planned |
 
 ## Ground rules
@@ -33,8 +33,8 @@ The design decisions and stages for turning the PAIOS frontend into a personal c
 
 | Token | Value | Use |
 |---|---|---|
-| `canvas` | `#070b18` | Page background, inputs |
-| `surface` | `#0f172b` | Cards and forms |
+| `canvas` | `#040817` | Page background, inputs |
+| `surface` | `#0c1428` | Cards and forms |
 | `raised` | `#1a2540` | Hover, neutral badges, bar tracks |
 | `line` | `#2a3654` | Separators and card borders |
 | `control` | `#65749a` | Borders of buttons and inputs |
@@ -46,6 +46,7 @@ The design decisions and stages for turning the PAIOS frontend into a personal c
 | `danger` | `#ff8f9c` | Errors, overdue, delete |
 | `warning` | `#ffc861` | Due today, blocked |
 | `success` | `#5ee6a8` | Done, saved |
+| `area-1` to `area-4` | `#199ec9` `#8a63e8` `#d55181` `#c98500` | One fixed colour per area in charts, never for text |
 
 - **Two border colours.** `line` only separates. `control` is brighter, at least 3:1 against its background, because things you can use must be easy to find.
 - **Purple is only light.** On its own tint it reaches 4.4:1, too little for badge text.
@@ -72,14 +73,32 @@ The design decisions and stages for turning the PAIOS frontend into a personal c
 
 - Only `transform` and `opacity` are animated, and motion stops when the system asks for reduced motion.
 - The orb is decoration and hidden from screen readers. The state is always written as text beside it.
+- **The two orbits move against each other,** using two named animations. A separate direction class was overwritten by the animation's own setting.
 
 ### Assistant status
 - It shows only what is true: checking, online or unreachable, from the existing health check. Beside it: "AI briefing: not available yet".
+- **The panel has its own wording** instead of reusing `SystemStatus`: "Connecting…", "Systems offline", or a greeting with "PAIOS is connected to its backend." That line stays true when the dashboard itself fails to load. The header already announces the change, and a second copy would make screen readers say it twice.
+- **The panel sits outside `DashboardPage`,** so it still shows the state when the dashboard cannot load.
 - There are no "thinking" or "listening" states until M5 provides them.
-- The health check runs on load and again when the window regains focus, so it does not go stale in an open tab.
+- The health check runs on load and again when the window regains focus, so it does not go stale in an open tab. "Try again" on the dashboard also repeats it.
+- The greeting checks the hour once a minute, so it stays right in a tab left open all day.
 
-### Command bar
-- A visibly disabled input labelled "Commands are not available yet", with working shortcuts to existing pages beside it. It must not look as if it understands language.
+### Command bar and shortcuts
+- The input is disabled, marked "Coming later", and says that commands are not available yet. It must not look as if it understands language.
+- The shortcuts are plain links to existing pages, in a bar at the bottom of the dashboard.
+
+### Reference image
+The dashboard follows a reference design: large orb, greeting, focus card at the side, three cards, a bar at the bottom. These parts were changed or left out, because PAIOS has no data or feature behind them:
+
+| In the image | In PAIOS |
+|---|---|
+| "Good evening" followed by a name | Greeting without a name. No name is stored, and none belongs in the repository |
+| "I'm here", "Ask PAIOS anything", microphone | No assistant exists yet: a disabled command bar, no microphone |
+| Focus listed by area, with trading fourth | The server's three task picks with their reasons. Trading has its own card |
+| Upcoming events | Overdue, due and blocked tasks on a timeline |
+| "2 of 4 priorities on track" | A ring of open tasks by area, from real counts |
+| Notifications, profile picture, Settings, Analytics | Left out |
+| Date pill | The date is in the focus heading, from the server |
 
 ### Navigation and layout
 - **One `<nav>`, styled two ways:** a sidebar on desktop and a bottom bar on phones. Two menus would duplicate links for screen readers and break tests.
@@ -87,8 +106,11 @@ The design decisions and stages for turning the PAIOS frontend into a personal c
 - **The phone header has no glass.** A blurred parent would trap the fixed bottom bar inside it.
 - Choosing a page in the menu scrolls to the top, because the menu now stays in view while scrolling. The browser's Back button is left alone.
 - The five menu icons are small inline drawings, so no icon package is needed.
+- **The wavy lines belong to the sidebar,** below the menu. Fixed to the page, they ran behind text while scrolling.
+- On wide screens the assistant is centred beside the focus card, up to a fixed height, so a very tall card cannot push it down.
+- **The area ring draws tiny shares at about 2%,** so they stay visible. The list beside it has the exact numbers.
 - The dashboard is a wide grid. Every other page keeps a readable width.
-- **Two independent columns,** not rows of cards, so a short panel leaves no gap beside a tall one. The left holds what to act on (focus, attention), the right the overview (plan, trading, areas). On phones and tablets they stack in that order, so overdue work comes before plan progress.
+- **Dashboard order:** assistant and focus first, then plan, attention, areas and trading, then the shortcuts. On phones they stack in the same order.
 - **The first focus pick is highlighted** because the server put it first. The number says the same without colour.
 
 ### Data and state
@@ -101,7 +123,7 @@ The design decisions and stages for turning the PAIOS frontend into a personal c
 src/
   shell/        AppShell, Navigation, SystemStatus
   features/
-    assistant/  Orb, CommandBar (M5's briefing can join it)
+    assistant/  AssistantPanel, Orb, CommandBar (M5's briefing can join it)
     dashboard/  DashboardPage + FocusPanel, PlanCard, AttentionPanel, TradingPanel, AreaPanel
     day/ history/ projects/ tasks/
   components/   Badge, Form, LoadError, ProgressBar, styles.ts
@@ -131,26 +153,26 @@ Every stage ends with all tests, the build and lint passing, a browser check at 
 - **Tests:** three new ones: the status updates when the window regains focus, the skip button moves focus without changing page, and the menu scrolls to the top only when the page changes in this tab. The existing tests already cover reaching all five pages and marking the current one, and pass unedited.
 - **Result:** checked in the browser at 375, 768 and 1440 px. There is no sideways scrolling, the bottom bar never covers the focused control or the last row, and the lowest measured text contrast is 6.6:1.
 
-### Stage 3: Dashboard widgets (built, awaiting review)
+### Stage 3: Dashboard widgets (done)
 - **Objective:** a command-center grid with the focus picks most prominent.
 - **Files:** `src/features/dashboard/*`, `AppShell.tsx` (page width), `HistoryPage.tsx` (shared progress bar).
 - **Created:** `FocusPanel`, `PlanCard`, `AttentionPanel`, `TradingPanel` and `AreaPanel`, with `Panel` and `TaskRows` shared between them, and `ProgressBar` in `components/`. `DashboardPage` keeps loading, errors and the add action.
 - **Tests:** one new test for plan progress; existing dashboard tests pass unedited, including the one that allows a single request on load.
 - **Result:** checked in the browser at 375, 768, 1024 and 1440 px, with no sideways scrolling. `reasons.ts` and the API calls are unchanged, so order, reasons and counts are still the server's.
 
-### Stage 4: Orb and assistant status
+### Stage 4: Orb and assistant status (done)
 - **Objective:** the visual centrepiece, showing real system state.
-- **Files:** `src/features/assistant/Orb.tsx` and its test, `DashboardPage.tsx`, animations in `index.css`.
-- **Create:** `Orb`; reuse `SystemStatus`.
-- **Tests:** correct text for checking, online and unreachable; the orb is hidden from screen readers.
-- **Accept when:** it is still with reduced motion on, scrolling stays smooth, and nothing implies working AI.
+- **Files:** `src/features/assistant/*`, `App.tsx`, animations in `index.css`.
+- **Created:** `Orb` and `AssistantPanel`, which puts the state in words beside it.
+- **Tests:** three new ones, one per state: the words are right, the briefing is called unavailable, and the orb is hidden from screen readers.
+- **Result:** checked in Chromium at 375, 768, 1024 and 1440 px. The orb is still with reduced motion on and when the backend is unreachable. Scrolling measured 56 frames a second with the animation and 55 without, so it adds no measurable cost.
 
-### Stage 5: Command bar (visual only)
-- **Objective:** prepare the place where commands will live, honestly labelled.
-- **Files:** `src/features/assistant/CommandBar.tsx` and its test, `DashboardPage.tsx`.
-- **Create:** `CommandBar`.
-- **Tests:** the input is disabled, its explanation is linked to it, shortcuts go to real pages, and no request is sent.
-- **Accept when:** a new user can tell it does not work yet.
+### Stage 5: Command bar and reference layout (done)
+- **Objective:** follow the reference image, with the place for commands honestly labelled.
+- **Files:** `features/assistant/*`, `features/dashboard/*`, `src/shell/*`, `App.tsx`, `index.css`, `components/styles.ts`, `components/Form.tsx`, `src/scroll.ts`.
+- **Created:** `CommandBar`, `Shortcuts`, `greeting`, `Logo`, `AreaRing`. The Stage 4 orb was redrawn with orbits and a platform.
+- **Tests:** three new ones: the input is disabled and explained, the greeting follows the hour, and a shortcut opens its page. The Stage 4 test follows the new wording. The review added three more: very small areas in the ring, the greeting in an open tab, and the status check on "Try again".
+- **Result:** checked in Chromium at 375, 768, 1024, 1280 and 1536 px with no sideways scrolling. Lowest measured text contrast is 6.8:1. The area colours pass the colour-blindness checks.
 
 ### Stage 6: Remaining pages, accessibility and documentation
 - **Objective:** Today, History, Projects and Tasks feel like one product.

@@ -1,3 +1,5 @@
+import AssistantPanel from './features/assistant/AssistantPanel.tsx'
+import Shortcuts from './features/assistant/Shortcuts.tsx'
 import DashboardPage from './features/dashboard/DashboardPage.tsx'
 import DayPage from './features/day/DayPage.tsx'
 import HistoryPage from './features/history/HistoryPage.tsx'
@@ -9,13 +11,25 @@ import { parseRoute } from './routes.ts'
 import AppShell from './shell/AppShell.tsx'
 
 export default function App() {
-  const status = useBackendStatus()
+  const { status, recheck } = useBackendStatus()
   const hash = useHash()
   const route = parseRoute(hash)
 
   return (
     <AppShell page={route.page} status={status}>
-      {route.page === 'dashboard' && <DashboardPage />}
+      {route.page === 'dashboard' && (
+        // The assistant is outside the page, so it still shows the state when the dashboard cannot load.
+        <div className="grid items-start gap-5 xl:grid-cols-3">
+          {/* Centred beside the focus card, up to a height: a very tall card must not push it off the screen. */}
+          <div className="grid min-w-0 items-center xl:col-span-2 xl:max-h-[42rem] xl:self-stretch">
+            <AssistantPanel status={status} />
+          </div>
+          <DashboardPage onRetry={recheck} />
+          <div className="xl:col-span-3">
+            <Shortcuts />
+          </div>
+        </div>
+      )}
       {/* The key gives each date a fresh page, so nothing typed for one day reaches another. */}
       {route.page === 'day' && <DayPage key={hash} date={route.date} carry={route.carry} />}
       {route.page === 'history' && <HistoryPage />}

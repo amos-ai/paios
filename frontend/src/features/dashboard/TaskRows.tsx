@@ -9,23 +9,25 @@ interface Props {
   empty?: string
 }
 
+/** Tasks along a line, each with its due date first. */
 export default function TaskRows({ label, tasks, empty }: Props) {
   if (tasks.length === 0) return <p className="text-sm text-muted">{empty}</p>
 
   return (
     <div>
       <h3 className="text-sm text-muted">{label}</h3>
-      <ul aria-label={label} className="divide-y divide-line">
+      <ul aria-label={label} className="mt-2 ml-1 space-y-3 border-l border-line">
         {tasks.map((task) => (
-          <li key={task.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2">
-            <span className="min-w-0 break-words">
-              {task.title} <span className="text-sm text-muted">· {task.projectName}</span>
-            </span>
+          <li key={task.id} className="relative pl-5">
+            <span aria-hidden="true" className="absolute top-1.5 -left-[5px] size-2.5 rounded-full bg-accent" />
             {task.dueDate && (
-              <span className="text-sm text-muted">
-                {task.overdue && <Badge tone="red">Overdue</Badge>} Due {formatDueDate(task.dueDate)}
-              </span>
+              <p className="flex flex-wrap items-center gap-2 text-sm text-accent">
+                Due {formatDueDate(task.dueDate)} {task.overdue && <Badge tone="red">Overdue</Badge>}
+              </p>
             )}
+            <p className="break-words">
+              {task.title} <span className="text-sm text-muted">· {task.projectName}</span>
+            </p>
           </li>
         ))}
       </ul>

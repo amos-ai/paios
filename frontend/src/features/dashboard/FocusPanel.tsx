@@ -2,6 +2,7 @@ import type { Dashboard, FocusItem } from '../../api/dashboard.ts'
 import Badge from '../../components/Badge.tsx'
 import { BUTTON, CARD } from '../../components/styles.ts'
 import { formatDay } from '../../dates.ts'
+import { PanelIcon } from './Panel.tsx'
 import { reason } from './reasons.ts'
 
 interface Props {
@@ -19,8 +20,9 @@ export default function FocusPanel({ data, busy, error, onAdd }: Props) {
   const inactive = data.notConsidered.inactiveProjectTasks
 
   return (
-    <section aria-labelledby="focus-heading" className={`${CARD} space-y-3 p-4`}>
-      <h2 id="focus-heading" className="text-xl font-semibold">
+    <section aria-labelledby="focus-heading" className={`${CARD} min-w-0 space-y-4 p-5`}>
+      <h2 id="focus-heading" className="flex items-center gap-3 text-lg font-semibold">
+        <PanelIcon path="M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M12 12l8-8M16 4v4h4" />
         Focus for {formatDay(data.today)}
       </h2>
       {error && (
@@ -44,27 +46,28 @@ export default function FocusPanel({ data, busy, error, onAdd }: Props) {
       ) : (
         <ol aria-label="Recommended tasks" className="space-y-2">
           {data.focus.map((item) => (
-            <li key={item.task.id} className="flex flex-wrap items-start justify-between gap-3 rounded border border-line bg-canvas/50 p-4 first:border-accent/60 first:bg-accent/10">
-              <div className="min-w-0 flex-1 basis-64">
-                <h3 className="text-lg font-semibold break-words">
-                  {item.slot}. {item.task.title}
-                </h3>
+            <li key={item.task.id} className="flex gap-3 rounded-xl border-l-4 border-line bg-canvas/40 p-3 first:border-accent first:bg-accent/10">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-raised">{item.slot}</span>
+              <div className="min-w-0 flex-1">
+                <h3 className="font-semibold break-words">{item.task.title}</h3>
                 <p className="text-sm break-words text-muted">{item.task.projectName}</p>
                 <p className="mt-1 text-sm">{reason(item, true)}</p>
+                {item.inPlan ? (
+                  <p className="mt-2">
+                    <Badge tone="green">In today's plan</Badge>
+                  </p>
+                ) : (
+                  <button
+                    type="button"
+                    className={`${BUTTON} mt-2`}
+                    disabled={busy}
+                    aria-label={`Add ${item.task.title} to today's plan`}
+                    onClick={() => onAdd(item)}
+                  >
+                    Add to today's plan
+                  </button>
+                )}
               </div>
-              {item.inPlan ? (
-                <Badge tone="green">In today's plan</Badge>
-              ) : (
-                <button
-                  type="button"
-                  className={BUTTON}
-                  disabled={busy}
-                  aria-label={`Add ${item.task.title} to today's plan`}
-                  onClick={() => onAdd(item)}
-                >
-                  Add to today's plan
-                </button>
-              )}
             </li>
           ))}
         </ol>
