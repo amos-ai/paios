@@ -19,7 +19,7 @@ export default function HistoryPage() {
   const { data, error, reload } = useLoad(load)
 
   return (
-    <section aria-labelledby="history-heading" className="mt-8 space-y-4">
+    <section aria-labelledby="history-heading" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="history-heading" className="text-xl font-semibold">
           History

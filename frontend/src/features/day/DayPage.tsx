@@ -58,15 +58,15 @@ export default function DayPage({ date, carry = false }: Props) {
 
   if (error) {
     return (
-      <LoadError what="the day" error={error} onRetry={reload} className="mt-8" />
+      <LoadError what="the day" error={error} onRetry={reload} />
     )
   }
-  if (!day) return <p className="mt-8 text-muted">Loading the day…</p>
+  if (!day) return <p className="text-muted">Loading the day…</p>
 
   const isToday = day.date === day.today
 
   return (
-    <section aria-labelledby="day-heading" className="mt-8 space-y-4">
+    <section aria-labelledby="day-heading" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="day-heading" className="text-xl font-semibold">
           {isToday ? 'Today, ' : ''}

@@ -5,7 +5,7 @@ function subscribe(onChange: () => void) {
   return () => window.removeEventListener('hashchange', onChange)
 }
 
-/** The #part of the URL. Enough routing for two pages, and Back and refresh work. */
+/** The #part of the URL. Enough routing for this app, and Back and refresh work. */
 export function useHash() {
   return useSyncExternalStore(subscribe, () => window.location.hash)
 }

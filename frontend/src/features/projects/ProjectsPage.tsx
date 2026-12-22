@@ -46,7 +46,7 @@ export default function ProjectsPage() {
   }
 
   return (
-    <section aria-labelledby="projects-heading" className="mt-8 space-y-4">
+    <section aria-labelledby="projects-heading" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="projects-heading" className="text-xl font-semibold">
           {showArchived ? 'Archived projects' : 'Projects'}

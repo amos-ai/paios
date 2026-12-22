@@ -26,6 +26,8 @@
 
   --color-accent: #38d9f5;
   --color-on-accent: #04121a;
+  /* Light only. Too dim for small text on its own tint. */
+  --color-glow: #a78bfa;
 
   --color-danger: #ff8f9c;
   --color-warning: #ffc861;
@@ -43,6 +45,13 @@
   }
 }
 
+/* The light behind the glass. Stronger than this and muted text loses contrast. */
+@utility ambient {
+  background-image:
+    radial-gradient(60rem 40rem at 100% 0%, color-mix(in srgb, var(--color-glow) 18%, transparent), transparent),
+    radial-gradient(50rem 40rem at 0% 100%, color-mix(in srgb, var(--color-accent) 14%, transparent), transparent);
+}
+
 @layer base {
   html {
     /* Also turns native selects, date pickers and scrollbars dark. */
@@ -50,6 +59,13 @@
     accent-color: var(--color-accent);
     background-color: var(--color-canvas);
     color: var(--color-ink);
+  }
+
+  /* Keeps what you tab to clear of the bottom menu on a phone. */
+  @media (width < 48rem) {
+    html {
+      scroll-padding-bottom: 5rem;
+    }
   }
 
   :focus-visible {

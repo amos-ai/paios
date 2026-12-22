@@ -31,15 +31,15 @@ export default function DashboardPage() {
 
   if (error) {
     return (
-      <LoadError what="the dashboard" error={error} onRetry={reload} className="mt-8" />
+      <LoadError what="the dashboard" error={error} onRetry={reload} />
     )
   }
-  if (!data) return <p className="mt-8 text-muted">Loading the dashboard…</p>
+  if (!data) return <p className="text-muted">Loading the dashboard…</p>
 
   const { plan } = data
 
   return (
-    <div className="mt-8 space-y-8">
+    <div className="space-y-8">
       <section aria-labelledby="focus-heading">
         <h2 id="focus-heading" className="text-xl font-semibold">
           Focus for {formatDay(data.today)}

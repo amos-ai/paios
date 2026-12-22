@@ -1,54 +1,26 @@
-import { useEffect, useState } from 'react'
-import { isBackendUp } from './api/health.ts'
 import DashboardPage from './features/dashboard/DashboardPage.tsx'
 import DayPage from './features/day/DayPage.tsx'
 import HistoryPage from './features/history/HistoryPage.tsx'
 import ProjectsPage from './features/projects/ProjectsPage.tsx'
 import TasksPage from './features/tasks/TasksPage.tsx'
+import { useBackendStatus } from './hooks/useBackendStatus.ts'
 import { useHash } from './hooks/useHash.ts'
 import { parseRoute } from './routes.ts'
-
-const PAGES = [
-  { page: 'dashboard', hash: '#dashboard', name: 'Dashboard' },
-  { page: 'day', hash: '#today', name: 'Today' },
-  { page: 'history', hash: '#history', name: 'History' },
-  { page: 'projects', hash: '#projects', name: 'Projects' },
-  { page: 'tasks', hash: '#tasks', name: 'Tasks' },
-]
+import AppShell from './shell/AppShell.tsx'
 
 export default function App() {
-  const [up, setUp] = useState<boolean | null>(null)
+  const status = useBackendStatus()
   const hash = useHash()
   const route = parseRoute(hash)
 
-  useEffect(() => {
-    isBackendUp().then(setUp)
-  }, [])
-
   return (
-    <main className="mx-auto max-w-3xl p-8">
-      <h1 className="text-2xl font-semibold">PAIOS</h1>
-      <p role="status" className="mt-2 text-muted">
-        {up === null ? 'Checking backend…' : up ? 'Backend is up' : 'Backend is unreachable'}
-      </p>
-      <nav aria-label="Pages" className="mt-4 flex flex-wrap gap-x-4 border-b border-line text-sm sm:text-base">
-        {PAGES.map(({ page, hash, name }) => (
-          <a
-            key={hash}
-            href={hash}
-            aria-current={route.page === page ? 'page' : undefined}
-            className="border-b-2 border-transparent pb-2 text-muted aria-[current=page]:border-accent aria-[current=page]:font-medium aria-[current=page]:text-ink"
-          >
-            {name}
-          </a>
-        ))}
-      </nav>
+    <AppShell page={route.page} status={status}>
       {route.page === 'dashboard' && <DashboardPage />}
       {/* The key gives each date a fresh page, so nothing typed for one day reaches another. */}
       {route.page === 'day' && <DayPage key={hash} date={route.date} carry={route.carry} />}
       {route.page === 'history' && <HistoryPage />}
       {route.page === 'projects' && <ProjectsPage />}
       {route.page === 'tasks' && <TasksPage />}
-    </main>
+    </AppShell>
   )
 }

@@ -66,3 +66,41 @@ test('starts on the dashboard and switches between the pages', async () => {
   expect(await screen.findByRole('heading', { name: 'Tasks' })).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Tasks' })).toHaveAttribute('aria-current', 'page')
 })
+
+test('checks the backend again when the window regains focus', async () => {
+  let up = true
+  stubApi({ ...routes, 'GET /actuator/health': () => Response.json({ status: up ? 'UP' : 'DOWN' }) })
+
+  render(<App />)
+  await screen.findByText('Backend is up')
+  up = false
+  fireEvent.focus(window)
+
+  expect(await screen.findByText('Backend is unreachable')).toBeInTheDocument()
+})
+
+test('skips the menu without leaving the page', async () => {
+  stubApi(routes)
+  window.location.hash = '#tasks'
+
+  render(<App />)
+  await screen.findByText('No tasks match.')
+  fireEvent.click(screen.getByRole('button', { name: 'Skip to content' }))
+
+  expect(screen.getByRole('main')).toHaveFocus()
+  expect(window.location.hash).toBe('#tasks')
+})
+
+test('scrolls to the top for a new page, but not when the link opens in a new tab', async () => {
+  stubApi(routes)
+  render(<App />)
+  const link = screen.getByRole('link', { name: 'Tasks' })
+
+  document.documentElement.scrollTop = 200
+  fireEvent.click(link, { metaKey: true })
+  expect(document.documentElement.scrollTop).toBe(200)
+
+  fireEvent.click(link)
+  expect(document.documentElement.scrollTop).toBe(0)
+  expect(await screen.findByText('No tasks match.')).toBeInTheDocument()
+})

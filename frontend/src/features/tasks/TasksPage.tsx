@@ -51,7 +51,7 @@ export default function TasksPage() {
   }
 
   return (
-    <section aria-labelledby="tasks-heading" className="mt-8 space-y-4">
+    <section aria-labelledby="tasks-heading" className="space-y-4">
       <div className="flex items-center justify-between gap-3">
         <h2 id="tasks-heading" className="text-xl font-semibold">
           Tasks
