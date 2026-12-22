@@ -15,10 +15,10 @@ interface PanelProps {
 
 export function FormPanel({ title, submitLabel, saving, failure, onSubmit, onCancel, children }: PanelProps) {
   return (
-    <form onSubmit={onSubmit} aria-label={title} className="space-y-3 rounded-lg border border-slate-300 bg-slate-50 p-4">
+    <form onSubmit={onSubmit} aria-label={title} className="space-y-3 rounded-lg border border-line bg-surface p-4">
       <h3 className="font-semibold break-words">{title}</h3>
       {failure && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-danger">
           Could not save: {failure.message}
         </p>
       )}
@@ -61,7 +61,7 @@ export function Field({ label, error, children }: FieldProps) {
       </label>
       {children({ id, className: INPUT, 'aria-invalid': Boolean(error), 'aria-describedby': errorId })}
       {error && (
-        <p id={errorId} className="mt-1 text-sm text-red-700">
+        <p id={errorId} className="mt-1 text-sm text-danger">
           {error}
         </p>
       )}

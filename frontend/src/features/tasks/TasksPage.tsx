@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { deleteTask, setTaskStatus, type Task, type TaskStatus } from '../../api/tasks.ts'
+import LoadError from '../../components/LoadError.tsx'
 import { PRIMARY_BUTTON } from '../../components/styles.ts'
 import { DEFAULT_FILTERS } from './filters.ts'
 import TaskFilters from './TaskFilters.tsx'
@@ -61,7 +62,7 @@ export default function TasksPage() {
       </div>
 
       {projects && !hasOpenProject && (
-        <p className="text-slate-600">
+        <p className="text-muted">
           Every task belongs to a project.{' '}
           <a href="#projects" className="underline">
             Create a project first
@@ -85,32 +86,27 @@ export default function TasksPage() {
       <TaskFilters filters={filters} projects={projects ?? []} onChange={setFilters} />
 
       {actionError && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-danger">
           {actionError}
         </p>
       )}
 
       {loadError ? (
-        <div role="alert" className="text-sm text-red-700">
-          Could not load tasks: {loadError}{' '}
-          <button
-            type="button"
-            className="underline"
-            onClick={() => {
-              reload()
-              reloadProjects()
-            }}
-          >
-            Try again
-          </button>
-        </div>
+        <LoadError
+          what="tasks"
+          error={loadError}
+          onRetry={() => {
+            reload()
+            reloadProjects()
+          }}
+        />
       ) : !tasks ? (
-        <p className="text-slate-600">Loading tasks…</p>
+        <p className="text-muted">Loading tasks…</p>
       ) : tasks.length === 0 ? (
-        <p className="text-slate-600">No tasks match.</p>
+        <p className="text-muted">No tasks match.</p>
       ) : (
         <>
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-muted">
             {tasks.length} {tasks.length === 1 ? 'task' : 'tasks'}
             {overdue > 0 && `, ${overdue} overdue`}
           </p>

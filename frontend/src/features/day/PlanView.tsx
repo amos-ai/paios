@@ -1,7 +1,7 @@
 import type { Day, DayItem } from '../../api/days.ts'
 import Badge from '../../components/Badge.tsx'
 import { PRIORITY_LABELS, PRIORITY_TONES } from '../../components/priority.ts'
-import { BUTTON } from '../../components/styles.ts'
+import { BUTTON, LIST } from '../../components/styles.ts'
 import { formatDueDate, TASK_STATUS_LABELS, TASK_STATUS_TONES } from '../tasks/labels.ts'
 
 interface Props {
@@ -23,7 +23,7 @@ export default function PlanView({ day, busy, onAchieved, onToggle }: Props) {
           Outcomes
         </h3>
         {day.outcomes.length === 0 ? (
-          <p className="text-slate-600">No outcomes set.</p>
+          <p className="text-muted">No outcomes set.</p>
         ) : (
           <ul className="mt-2 space-y-1">
             {day.outcomes.map((outcome) => (
@@ -49,22 +49,22 @@ export default function PlanView({ day, busy, onAchieved, onToggle }: Props) {
           Planned tasks
         </h3>
         {day.planned === 0 ? (
-          <p className="text-slate-600">
+          <p className="text-muted">
             No tasks planned.
             {day.planEditable && day.outcomes.length > 0 && ' To add tasks from your task list, click "Edit plan".'}
           </p>
         ) : (
           <>
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-muted">
               {day.completed} of {day.planned} done
               {day.date < day.today && unfinished > 0 && `, ${unfinished} unfinished`}
             </p>
-            <ol className="mt-2 divide-y divide-slate-200 rounded-lg border border-slate-200">
+            <ol className={`${LIST} mt-2`}>
               {day.tasks.map((item, index) => (
                 <li key={item.taskId ?? `removed-${index}`} className="flex flex-wrap items-start justify-between gap-3 p-3">
                   <div className="min-w-0 flex-1">
                     <h4 className="break-words">{item.title}</h4>
-                    <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-600">
+                    <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted">
                       {item.projectName && (
                         <span className="break-all">
                           {item.projectName}

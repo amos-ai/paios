@@ -1,6 +1,7 @@
 import { useCallback } from 'react'
 import { listTasks, type Task } from '../../api/tasks.ts'
 import { Field } from '../../components/Form.tsx'
+import LoadError from '../../components/LoadError.tsx'
 import { PRIORITY_LABELS } from '../../components/priority.ts'
 import { BUTTON } from '../../components/styles.ts'
 import { useLoad } from '../../hooks/useLoad.ts'
@@ -26,12 +27,7 @@ export default function TaskPicker({ chosen, error, selected, onSelect, onAdd }:
 
   if (tasks.error) {
     return (
-      <p role="alert" className="text-sm text-red-700">
-        Could not load tasks: {tasks.error}{' '}
-        <button type="button" className="underline" onClick={tasks.reload}>
-          Try again
-        </button>
-      </p>
+      <LoadError what="tasks" error={tasks.error} onRetry={tasks.reload} />
     )
   }
 

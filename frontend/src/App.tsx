@@ -28,16 +28,16 @@ export default function App() {
   return (
     <main className="mx-auto max-w-3xl p-8">
       <h1 className="text-2xl font-semibold">PAIOS</h1>
-      <p role="status" className="mt-2 text-slate-600">
+      <p role="status" className="mt-2 text-muted">
         {up === null ? 'Checking backend…' : up ? 'Backend is up' : 'Backend is unreachable'}
       </p>
-      <nav aria-label="Pages" className="mt-4 flex flex-wrap gap-x-4 border-b border-slate-200 text-sm sm:text-base">
+      <nav aria-label="Pages" className="mt-4 flex flex-wrap gap-x-4 border-b border-line text-sm sm:text-base">
         {PAGES.map(({ page, hash, name }) => (
           <a
             key={hash}
             href={hash}
             aria-current={route.page === page ? 'page' : undefined}
-            className="border-b-2 border-transparent pb-2 text-slate-600 aria-[current=page]:border-slate-900 aria-[current=page]:font-medium aria-[current=page]:text-slate-900"
+            className="border-b-2 border-transparent pb-2 text-muted aria-[current=page]:border-accent aria-[current=page]:font-medium aria-[current=page]:text-ink"
           >
             {name}
           </a>

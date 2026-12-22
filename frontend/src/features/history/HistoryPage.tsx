@@ -1,7 +1,8 @@
 import { useCallback, useState } from 'react'
 import { getHistory, getToday, type DaySummary } from '../../api/days.ts'
 import Badge from '../../components/Badge.tsx'
-import { INPUT } from '../../components/styles.ts'
+import LoadError from '../../components/LoadError.tsx'
+import { CARD, INPUT, LIST } from '../../components/styles.ts'
 import { addDays, formatDay } from '../../dates.ts'
 import { useLoad } from '../../hooks/useLoad.ts'
 import { formatRate, lastDays } from './summary.ts'
@@ -36,21 +37,16 @@ export default function HistoryPage() {
       </div>
 
       {error && (
-        <p role="alert" className="text-sm text-red-700">
-          Could not load the history: {error}{' '}
-          <button type="button" className="underline" onClick={reload}>
-            Try again
-          </button>
-        </p>
+        <LoadError what="the history" error={error} onRetry={reload} />
       )}
-      {!error && !data && <p className="text-slate-600">Loading the history…</p>}
+      {!error && !data && <p className="text-muted">Loading the history…</p>}
       {data && <Days today={data.today} days={data.days} />}
     </section>
   )
 }
 
 function Days({ today, days }: { today: string; days: DaySummary[] }) {
-  if (days.length === 0) return <p className="text-slate-600">Nothing planned or reviewed in this period.</p>
+  if (days.length === 0) return <p className="text-muted">Nothing planned or reviewed in this period.</p>
 
   return (
     <>
@@ -58,11 +54,11 @@ function Days({ today, days }: { today: string; days: DaySummary[] }) {
         {[7, 30].map((length) => {
           const period = lastDays(days, today, length)
           return (
-            <div key={length} className="rounded-lg border border-slate-200 p-3">
-              <dt className="text-sm text-slate-600">Last {length} days</dt>
+            <div key={length} className={`${CARD} p-3`}>
+              <dt className="text-sm text-muted">Last {length} days</dt>
               <dd>
                 <span className="block text-2xl font-semibold">{formatRate(period)}</span>
-                <span className="text-sm text-slate-600">
+                <span className="text-sm text-muted">
                   {period.planned === 0
                     ? 'No tasks on finished days yet'
                     : `${period.completed} of ${period.planned} planned tasks done`}
@@ -71,21 +67,21 @@ function Days({ today, days }: { today: string; days: DaySummary[] }) {
             </div>
           )
         })}
-        <div className="rounded-lg border border-slate-200 p-3">
-          <dt className="text-sm text-slate-600">Days reviewed</dt>
+        <div className={`${CARD} p-3`}>
+          <dt className="text-sm text-muted">Days reviewed</dt>
           <dd className="text-2xl font-semibold">{days.filter((day) => day.reviewed).length}</dd>
         </div>
       </dl>
-      <p className="text-sm text-slate-600">The percentages cover finished days, so today is not included.</p>
+      <p className="text-sm text-muted">The percentages cover finished days, so today is not included.</p>
 
-      <ul aria-label="Days" className="divide-y divide-slate-200 rounded-lg border border-slate-200">
+      <ul aria-label="Days" className={LIST}>
         {days.map((day) => (
           <li key={day.date} className="p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <a className="underline" href={`#day/${day.date}`}>
                 {formatDay(day.date)}
               </a>
-              <p className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
+              <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
                 <span>
                   {day.planned === 0 ? 'No tasks planned' : `${day.completed} of ${day.planned} tasks`}
                 </span>
@@ -100,9 +96,9 @@ function Days({ today, days }: { today: string; days: DaySummary[] }) {
             </div>
             {day.planned > 0 && (
               // The numbers above say the same, so the bar is hidden from screen readers.
-              <div aria-hidden="true" className="mt-2 h-2 rounded bg-slate-200">
+              <div aria-hidden="true" className="mt-2 h-2 rounded bg-raised">
                 <div
-                  className="h-2 rounded bg-slate-700"
+                  className="h-2 rounded bg-accent"
                   style={{ width: `${(day.completed / day.planned) * 100}%` }}
                 />
               </div>

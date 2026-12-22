@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { setAchieved, type DayItem } from '../../api/days.ts'
 import { setTaskStatus } from '../../api/tasks.ts'
+import LoadError from '../../components/LoadError.tsx'
 import { BUTTON, PRIMARY_BUTTON } from '../../components/styles.ts'
 import { addDays, formatDay } from '../../dates.ts'
 import CarryEditor from './CarryEditor.tsx'
@@ -57,15 +58,10 @@ export default function DayPage({ date, carry = false }: Props) {
 
   if (error) {
     return (
-      <div role="alert" className="mt-8 text-sm text-red-700">
-        Could not load the day: {error}{' '}
-        <button type="button" className="underline" onClick={reload}>
-          Try again
-        </button>
-      </div>
+      <LoadError what="the day" error={error} onRetry={reload} className="mt-8" />
     )
   }
-  if (!day) return <p className="mt-8 text-slate-600">Loading the day…</p>
+  if (!day) return <p className="mt-8 text-muted">Loading the day…</p>
 
   const isToday = day.date === day.today
 
@@ -103,7 +99,7 @@ export default function DayPage({ date, carry = false }: Props) {
       </div>
 
       {actionError && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-danger">
           {actionError}
         </p>
       )}
@@ -133,7 +129,7 @@ export default function DayPage({ date, carry = false }: Props) {
               )}
             </div>
           ) : (
-            <p className="text-sm text-slate-600">Past plans are read-only.</p>
+            <p className="text-sm text-muted">Past plans are read-only.</p>
           )}
           <PlanView
             day={day}
@@ -148,7 +144,7 @@ export default function DayPage({ date, carry = false }: Props) {
       {day.reviewEditable ? (
         <ReviewForm day={day} />
       ) : (
-        <p className="text-sm text-slate-600">You can review this day once it arrives.</p>
+        <p className="text-sm text-muted">You can review this day once it arrives.</p>
       )}
     </section>
   )

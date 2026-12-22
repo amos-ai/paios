@@ -1,4 +1,5 @@
 import type { Day } from '../../api/days.ts'
+import LoadError from '../../components/LoadError.tsx'
 import { BUTTON } from '../../components/styles.ts'
 import { addDays } from '../../dates.ts'
 import { withCarried } from './plan.ts'
@@ -17,18 +18,15 @@ export default function CarryEditor({ day, onSaved, onCancel }: Props) {
 
   if (previous.error) {
     return (
-      <p role="alert" className="text-sm text-red-700">
-        Could not load the unfinished tasks: {previous.error}{' '}
-        <button type="button" className="underline" onClick={previous.reload}>
-          Try again
-        </button>{' '}
+      <LoadError what="the unfinished tasks" error={previous.error} onRetry={previous.reload}>
+        {' '}
         <button type="button" className={BUTTON} onClick={onCancel}>
           Cancel
         </button>
-      </p>
+      </LoadError>
     )
   }
-  if (!previous.day) return <p className="text-slate-600">Loading unfinished tasks…</p>
+  if (!previous.day) return <p className="text-muted">Loading unfinished tasks…</p>
 
   return <PlanEditor day={day} initial={withCarried(day, previous.day)} onSaved={onSaved} onCancel={onCancel} />
 }

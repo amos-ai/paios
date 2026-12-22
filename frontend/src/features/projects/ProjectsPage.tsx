@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { archiveProject, deleteProject, type Project } from '../../api/projects.ts'
+import LoadError from '../../components/LoadError.tsx'
 import { PRIMARY_BUTTON } from '../../components/styles.ts'
 import ProjectForm from './ProjectForm.tsx'
 import ProjectList from './ProjectList.tsx'
@@ -72,7 +73,7 @@ export default function ProjectsPage() {
         </div>
       </div>
 
-      {showArchived && <p className="text-sm text-slate-600">To restore a project, edit it and change its status.</p>}
+      {showArchived && <p className="text-sm text-muted">To restore a project, edit it and change its status.</p>}
 
       {editing && (
         <ProjectForm
@@ -85,25 +86,20 @@ export default function ProjectsPage() {
       )}
 
       {actionError && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-danger">
           {actionError}
         </p>
       )}
 
       {error ? (
-        <div role="alert" className="text-sm text-red-700">
-          Could not load projects: {error}{' '}
-          <button type="button" className="underline" onClick={reload}>
-            Try again
-          </button>
-        </div>
+        <LoadError what="projects" error={error} onRetry={reload} />
       ) : !projects ? (
-        <p className="text-slate-600">Loading projects…</p>
+        <p className="text-muted">Loading projects…</p>
       ) : (
         <>
           {!showArchived && <ProjectSummary projects={projects} />}
           {projects.length === 0 ? (
-            <p className="text-slate-600">{showArchived ? 'No archived projects.' : 'No projects yet.'}</p>
+            <p className="text-muted">{showArchived ? 'No archived projects.' : 'No projects yet.'}</p>
           ) : (
             <ProjectList
               projects={projects}

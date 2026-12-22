@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { addTaskToDay, getDashboard, type Dashboard, type FocusItem } from '../../api/dashboard.ts'
 import type { Task } from '../../api/tasks.ts'
 import Badge from '../../components/Badge.tsx'
-import { BUTTON } from '../../components/styles.ts'
+import LoadError from '../../components/LoadError.tsx'
+import { BUTTON, CARD, LIST } from '../../components/styles.ts'
 import { formatDay } from '../../dates.ts'
 import { useLoad } from '../../hooks/useLoad.ts'
 import { CATEGORY_LABELS } from '../projects/labels.ts'
@@ -30,15 +31,10 @@ export default function DashboardPage() {
 
   if (error) {
     return (
-      <div role="alert" className="mt-8 text-sm text-red-700">
-        Could not load the dashboard: {error}{' '}
-        <button type="button" className="underline" onClick={reload}>
-          Try again
-        </button>
-      </div>
+      <LoadError what="the dashboard" error={error} onRetry={reload} className="mt-8" />
     )
   }
-  if (!data) return <p className="mt-8 text-slate-600">Loading the dashboard…</p>
+  if (!data) return <p className="mt-8 text-muted">Loading the dashboard…</p>
 
   const { plan } = data
 
@@ -49,7 +45,7 @@ export default function DashboardPage() {
           Focus for {formatDay(data.today)}
         </h2>
         {actionError && (
-          <p role="alert" className="mt-2 text-sm text-red-700">
+          <p role="alert" className="mt-2 text-sm text-danger">
             {actionError}
           </p>
         )}
@@ -78,11 +74,11 @@ export default function DashboardPage() {
       <Section title="Open tasks by area">
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {data.areas.map((area) => (
-            <div key={area.category} className="rounded-lg border border-slate-200 p-3">
-              <dt className="text-sm text-slate-600">{CATEGORY_LABELS[area.category]}</dt>
+            <div key={area.category} className={`${CARD} p-3`}>
+              <dt className="text-sm text-muted">{CATEGORY_LABELS[area.category]}</dt>
               <dd>
                 <span className="block text-2xl font-semibold">{area.open}</span>
-                {area.urgent > 0 && <span className="text-sm text-slate-600">{area.urgent} overdue or due</span>}
+                {area.urgent > 0 && <span className="text-sm text-muted">{area.urgent} overdue or due</span>}
               </dd>
             </div>
           ))}
@@ -99,7 +95,7 @@ function Focus({ data, busy, onAdd }: { data: Dashboard; busy: boolean; onAdd: (
   return (
     <div className="mt-2 space-y-2">
       {data.focus.length === 0 ? (
-        <p className="text-slate-600">
+        <p className="text-muted">
           {open === 0 ? (
             <>
               No open tasks.{' '}
@@ -114,12 +110,12 @@ function Focus({ data, busy, onAdd }: { data: Dashboard; busy: boolean; onAdd: (
       ) : (
         <ol aria-label="Recommended tasks" className="space-y-2">
           {data.focus.map((item) => (
-            <li key={item.task.id} className="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-slate-300 p-3">
+            <li key={item.task.id} className={`${CARD} flex flex-wrap items-start justify-between gap-3 p-3`}>
               <div className="min-w-0 flex-1 basis-64">
                 <h3 className="font-semibold break-words">
                   {item.slot}. {item.task.title}
                 </h3>
-                <p className="text-sm break-words text-slate-600">{item.task.projectName}</p>
+                <p className="text-sm break-words text-muted">{item.task.projectName}</p>
                 <p className="mt-1 text-sm">{reason(item, true)}</p>
               </div>
               {item.inPlan ? (
@@ -140,10 +136,10 @@ function Focus({ data, busy, onAdd }: { data: Dashboard; busy: boolean; onAdd: (
         </ol>
       )}
       {data.focus.length > 0 && data.focus.length < 3 && (
-        <p className="text-sm text-slate-600">No other task is eligible.</p>
+        <p className="text-sm text-muted">No other task is eligible.</p>
       )}
       {inactive > 0 && (
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-muted">
           {inactive === 1 ? '1 open task is' : `${inactive} open tasks are`} not recommended because the project is not
           active.{' '}
           <a className="underline" href="#projects">
@@ -165,19 +161,19 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 function TaskRows({ label, tasks, empty }: { label: string; tasks: Task[]; empty?: string }) {
-  if (tasks.length === 0) return <p className="text-slate-600">{empty}</p>
+  if (tasks.length === 0) return <p className="text-muted">{empty}</p>
 
   return (
     <div>
-      <h3 className="text-sm text-slate-600">{label}</h3>
-      <ul aria-label={label} className="divide-y divide-slate-200 rounded-lg border border-slate-200">
+      <h3 className="text-sm text-muted">{label}</h3>
+      <ul aria-label={label} className={LIST}>
         {tasks.map((task) => (
           <li key={task.id} className="flex flex-wrap items-center justify-between gap-2 p-2">
             <span className="min-w-0 break-words">
-              {task.title} <span className="text-sm text-slate-600">· {task.projectName}</span>
+              {task.title} <span className="text-sm text-muted">· {task.projectName}</span>
             </span>
             {task.dueDate && (
-              <span className="text-sm text-slate-600">
+              <span className="text-sm text-muted">
                 {task.overdue && <Badge tone="red">Overdue</Badge>} Due {formatDueDate(task.dueDate)}
               </span>
             )}

@@ -34,7 +34,7 @@ export default function ReviewForm({ day }: { day: Day }) {
         onSubmit={submit}
       >
         {date !== day.date && (
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-muted">
             The date has changed. This is still that day's review. Reload the page to review today.
           </p>
         )}
@@ -55,7 +55,7 @@ export default function ReviewForm({ day }: { day: Day }) {
           </Field>
         ))}
       </FormPanel>
-      <p role="status" className="mt-2 text-sm text-green-700">
+      <p role="status" className="mt-2 text-sm text-success">
         {saved && !saving && !failure ? 'Review saved.' : ''}
       </p>
     </div>
