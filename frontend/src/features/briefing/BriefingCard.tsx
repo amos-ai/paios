@@ -6,6 +6,23 @@ import { formatDueDate } from '../tasks/labels.ts'
 /** Holds the id of the minimized briefing, so it stays minimized after a reload and a new one opens. */
 const MINIMIZED = 'paios.minimizedBriefing'
 
+// The browser can refuse storage. Then the choice only lasts until the page is left.
+function readMinimized() {
+  try {
+    return Number(localStorage.getItem(MINIMIZED))
+  } catch {
+    return 0
+  }
+}
+
+function saveMinimized(id: number) {
+  try {
+    localStorage.setItem(MINIMIZED, String(id))
+  } catch {
+    // Nothing is lost.
+  }
+}
+
 interface Props {
   briefing: Briefing
   /** The server's date. */
@@ -16,7 +33,7 @@ interface Props {
 
 /** The AI's words, always as plain text: never as HTML or links, because a task title could influence them. */
 export default function BriefingCard({ briefing, today, focusIds }: Props) {
-  const [minimizedId, setMinimizedId] = useState(() => Number(localStorage.getItem(MINIMIZED)))
+  const [minimizedId, setMinimizedId] = useState(readMinimized)
   const minimized = minimizedId === briefing.id
   const old = briefing.date !== today
   const changed = briefing.focus.map((item) => item.taskId).join() !== focusIds.join()
@@ -24,7 +41,7 @@ export default function BriefingCard({ briefing, today, focusIds }: Props) {
 
   function toggle() {
     const id = minimized ? 0 : briefing.id
-    localStorage.setItem(MINIMIZED, String(id))
+    saveMinimized(id)
     setMinimizedId(id)
   }
 

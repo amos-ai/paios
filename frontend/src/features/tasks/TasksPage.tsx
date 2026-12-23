@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { deleteTask, setTaskStatus, type Task, type TaskStatus } from '../../api/tasks.ts'
 import LoadError from '../../components/LoadError.tsx'
 import { MESSAGE, PRIMARY_BUTTON, TITLE } from '../../components/styles.ts'
+import { mayLeave } from '../../unsaved.ts'
 import { DEFAULT_FILTERS } from './filters.ts'
 import TaskFilters from './TaskFilters.tsx'
 import TaskForm from './TaskForm.tsx'
@@ -20,6 +21,16 @@ export default function TasksPage() {
   const overdue = tasks?.filter((task) => task.overdue).length ?? 0
   const hasOpenProject = Boolean(projects?.some((p) => p.status !== 'ARCHIVED'))
 
+  /** Another form takes the place of the open one. */
+  function open(next: Task | 'new') {
+    if (next === editing || mayLeave()) setEditing(next)
+  }
+
+  /** A change from the list closes the open form of the same task. */
+  function mayClose(task: Task) {
+    return editing === null || editing === 'new' || editing.id !== task.id || mayLeave()
+  }
+
   async function act(task: Task, verb: string, action: () => Promise<unknown>) {
     setBusyId(task.id)
     setActionError(null)
@@ -36,7 +47,7 @@ export default function TasksPage() {
   }
 
   function changeStatus(task: Task, status: TaskStatus) {
-    act(task, 'update', () => setTaskStatus(task.id, status))
+    if (mayClose(task)) act(task, 'update', () => setTaskStatus(task.id, status))
   }
 
   function remove(task: Task) {
@@ -56,7 +67,7 @@ export default function TasksPage() {
         <h2 id="tasks-heading" className={TITLE}>
           Tasks
         </h2>
-        <button type="button" className={PRIMARY_BUTTON} disabled={!hasOpenProject} onClick={() => setEditing('new')}>
+        <button type="button" className={PRIMARY_BUTTON} disabled={!hasOpenProject} onClick={() => open('new')}>
           New task
         </button>
       </div>
@@ -111,7 +122,7 @@ export default function TasksPage() {
             {tasks.length} {tasks.length === 1 ? 'task' : 'tasks'}
             {overdue > 0 && `, ${overdue} overdue`}
           </p>
-          <TaskList tasks={tasks} busyId={busyId} onStatus={changeStatus} onEdit={setEditing} onDelete={remove} />
+          <TaskList tasks={tasks} busyId={busyId} onStatus={changeStatus} onEdit={open} onDelete={remove} />
         </>
       )}
     </section>

@@ -26,7 +26,10 @@ export function getLatestBriefing() {
   return request<LatestBriefing>('/api/briefings/latest')
 }
 
+/** Longer than the server's own worst case: two attempts of 90 seconds and a short wait. */
+const TIMEOUT = 240_000
+
 /** Sends task data to the AI provider, so call it only when the user asks. The server insists on a JSON body. */
 export function generateBriefing() {
-  return request<Briefing>('/api/briefings', 'POST', {})
+  return request<Briefing>('/api/briefings', 'POST', {}, TIMEOUT)
 }

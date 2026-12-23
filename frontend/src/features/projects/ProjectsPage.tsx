@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { archiveProject, deleteProject, type Project } from '../../api/projects.ts'
 import LoadError from '../../components/LoadError.tsx'
 import { MESSAGE, PRIMARY_BUTTON, TITLE } from '../../components/styles.ts'
+import { mayLeave } from '../../unsaved.ts'
 import ProjectForm from './ProjectForm.tsx'
 import ProjectList from './ProjectList.tsx'
 import ProjectSummary from './ProjectSummary.tsx'
@@ -14,6 +15,16 @@ export default function ProjectsPage() {
   const [busyId, setBusyId] = useState<number | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const { projects, error, reload } = useProjects(showArchived)
+
+  /** Another form takes the place of the open one. */
+  function open(next: Project | 'new') {
+    if (next === editing || mayLeave()) setEditing(next)
+  }
+
+  /** A change from the list closes the open form of the same project. */
+  function mayClose(project: Project) {
+    return editing === null || editing === 'new' || editing.id !== project.id || mayLeave()
+  }
 
   async function act(project: Project, verb: string, action: () => Promise<unknown>) {
     setBusyId(project.id)
@@ -31,7 +42,7 @@ export default function ProjectsPage() {
   }
 
   function archive(project: Project) {
-    act(project, 'archive', () => archiveProject(project.id))
+    if (mayClose(project)) act(project, 'archive', () => archiveProject(project.id))
   }
 
   function remove(project: Project) {
@@ -67,7 +78,7 @@ export default function ProjectsPage() {
           <button
             type="button"
             className={PRIMARY_BUTTON}
-            onClick={() => setEditing('new')}
+            onClick={() => open('new')}
           >
             New project
           </button>
@@ -105,7 +116,7 @@ export default function ProjectsPage() {
             <ProjectList
               projects={projects}
               busyId={busyId}
-              onEdit={setEditing}
+              onEdit={open}
               onArchive={archive}
               onDelete={remove}
             />

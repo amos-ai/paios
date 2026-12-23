@@ -1,9 +1,10 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import { beforeEach, expect, test } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { briefing } from '../../test/briefings.ts'
 import BriefingCard from './BriefingCard.tsx'
 
 beforeEach(() => localStorage.clear())
+afterEach(() => vi.unstubAllGlobals())
 
 const two = [
   { taskId: 7, title: 'Send the offer', reason: 'It is late.', nextAction: 'Check the price.' },
@@ -47,6 +48,15 @@ test('stays minimized after a reload, until there is a new briefing', () => {
   rerender(card(1))
   fireEvent.click(screen.getByRole('button', { name: 'Expand AI briefing' }))
   expect(screen.getByText('A short day.')).toBeInTheDocument()
+})
+
+test('works when the browser refuses storage', () => {
+  vi.stubGlobal('localStorage', undefined)
+  render(<BriefingCard briefing={briefing()} today="2026-01-15" focusIds={[1]} />)
+
+  fireEvent.click(screen.getByRole('button', { name: 'Minimize AI briefing' }))
+
+  expect(screen.queryByText('A short day.')).not.toBeInTheDocument()
 })
 
 test('leaves out empty risks and doubts', () => {

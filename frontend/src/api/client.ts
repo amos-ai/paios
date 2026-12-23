@@ -17,27 +17,36 @@ interface Problem {
   errors?: Record<string, string>
 }
 
-export async function request<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
-  let response: Response
+/** Long enough for anything but a briefing, short enough that nobody waits for a backend that hangs. */
+const TIMEOUT = 30_000
+
+export async function request<T>(path: string, method = 'GET', body?: unknown, timeout = TIMEOUT): Promise<T> {
   try {
-    response = await fetch(path, {
+    const response = await fetch(path, {
       method,
       headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
+      signal: AbortSignal.timeout(timeout),
     })
-  } catch {
-    throw new ApiError(0, 'Could not reach the server')
-  }
-  if (!response.ok) {
-    // The body is not JSON when the failure comes from the proxy, e.g. the backend is down.
-    const problem: Problem = await response.json().catch(() => ({}))
+    if (!response.ok) {
+      // The body is not JSON when the failure comes from the proxy, e.g. the backend is down.
+      const problem: Problem = await response.json().catch(() => ({}))
+      throw new ApiError(
+        response.status,
+        problem.detail ?? `The request failed (${response.status})`,
+        problem.errors,
+      )
+    }
+    // 204 No Content, as after a delete, has no body to parse.
+    if (response.status === 204) return undefined as T
+    return (await response.json()) as T
+  } catch (e) {
+    if (e instanceof ApiError) throw e
+    if ((e as Error).name !== 'TimeoutError') throw new ApiError(0, 'Could not reach the server')
     throw new ApiError(
-      response.status,
-      problem.detail ?? `The request failed (${response.status})`,
-      problem.errors,
+      0,
+      // The server may still finish what it was asked to change.
+      `The server took too long to answer${method === 'GET' ? '' : '. The change may still have been made'}`,
     )
   }
-  // 204 No Content, as after a delete, has no body to parse.
-  if (response.status === 204) return undefined as T
-  return response.json() as Promise<T>
 }
