@@ -239,3 +239,23 @@ test('says that the date has changed, and only reloads when asked', async () => 
   expect(screen.getByRole('form', { name: /^Review for Thu,? 15 Jan 2026$/ })).toBeInTheDocument()
   expect(screen.getByLabelText('Reflections')).toHaveValue('About yesterday')
 })
+
+test('keeps the draft when today cannot be loaded', async () => {
+  let midnight = false
+  stubApi({
+    'GET /api/days/today': () => (midnight ? new Response('{}', { status: 500 }) : Response.json(day())),
+    [OPEN]: () => Response.json([]),
+    'PUT /api/days/2026-01-15/plan': () => {
+      midnight = true
+      return refused()
+    },
+  })
+  render(<DayPage />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit plan' }))
+  fireEvent.change(screen.getByLabelText('Outcome 1'), { target: { value: 'Typed late' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save plan' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Move my draft to today' }))
+
+  expect(await screen.findByText(/Could not load today/)).toBeInTheDocument()
+  expect(screen.getByLabelText('Outcome 1')).toHaveValue('Typed late')
+})

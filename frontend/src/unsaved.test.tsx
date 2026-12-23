@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitForElementToBeRemoved } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import App from './App.tsx'
 import { latestBriefing } from './test/briefings.ts'
@@ -132,4 +132,18 @@ test('a failed reload does not take away a half-written review', async () => {
 
   expect(await screen.findByText(/Could not load the day/)).toBeInTheDocument()
   expect(screen.getByLabelText('Lessons')).toHaveValue('Half a thought')
+})
+
+test('asks before a change from the list closes the changed form of the same task', async () => {
+  open('#tasks')
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit Write CV' }))
+  type('Title', 'Write a better CV')
+
+  fireEvent.click(screen.getByRole('button', { name: 'Complete Write CV' }))
+  expect(confirm).toHaveBeenCalledTimes(1)
+  expect(screen.getByLabelText('Title')).toHaveValue('Write a better CV')
+
+  answer = true
+  fireEvent.click(screen.getByRole('button', { name: 'Complete Write CV' }))
+  await waitForElementToBeRemoved(() => screen.queryByLabelText('Title'))
 })
