@@ -1,5 +1,6 @@
 import type { Dashboard, FocusItem } from '../../api/dashboard.ts'
 import type { Task } from '../../api/tasks.ts'
+import Badge from '../../components/Badge.tsx'
 import { CARD } from '../../components/styles.ts'
 import { formatDueDate } from '../tasks/labels.ts'
 import { PanelIcon } from './Panel.tsx'
@@ -27,7 +28,7 @@ export default function FocusPanel({ data, busy, error, onAdd }: Props) {
           Your Focus
         </h2>
         {/* The day the picks were made for, by the server's clock */}
-        <time dateTime={data.today} className="rounded-full bg-[#4a2bb5] px-3 py-0.5 text-sm">
+        <time dateTime={data.today} className="rounded-full bg-pill px-3 py-0.5 text-sm">
           {formatDueDate(data.today).replace(/ \d{4}$/, '')}
         </time>
       </div>
@@ -101,12 +102,22 @@ export default function FocusPanel({ data, busy, error, onAdd }: Props) {
   )
 }
 
-/** Commitments only: trading never competes for focus, so it has no number and is outside the list. */
+/**
+ * Commitments only: trading never competes for focus, so it has no number and is outside the list.
+ * "Needs attention" leaves trading out, so what is late must show here without opening the list.
+ */
 function Trading({ tasks }: { tasks: Task[] }) {
+  const overdue = tasks.filter((task) => task.overdue).length
+  const dueToday = tasks.filter((task) => task.dueToday).length
+
   return (
     <Row as="div" mark={<Symbol path="M4 17l6-6 4 4 6-8M15 7h5v5" />}>
       <div className="min-w-0 flex-1">
-        <h3 className="font-medium">Trading</h3>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <h3 className="font-medium">Trading</h3>
+          {overdue > 0 && <Badge tone="red">{overdue} overdue</Badge>}
+          {dueToday > 0 && <Badge tone="amber">{dueToday} due today</Badge>}
+        </div>
         {tasks.length === 0 ? (
           <p className="text-sm text-muted">No open trading tasks.</p>
         ) : (
@@ -119,7 +130,9 @@ function Trading({ tasks }: { tasks: Task[] }) {
               {tasks.map((task) => (
                 <li key={task.id} className="break-words">
                   {task.title}
-                  {task.dueDate && <span className="text-muted"> · due {formatDueDate(task.dueDate)}</span>}
+                  {task.dueDate && <span className="text-muted"> · due {formatDueDate(task.dueDate)}</span>}{' '}
+                  {task.overdue && <Badge tone="red">Overdue</Badge>}
+                  {task.dueToday && <Badge tone="amber">Due today</Badge>}
                 </li>
               ))}
             </ul>

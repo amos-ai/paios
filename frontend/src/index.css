@@ -30,6 +30,8 @@
   --color-on-accent: #04121a;
   /* Light only. Too dim for small text on its own tint. */
   --color-glow: #a78bfa;
+  /* Behind the date on the focus card, with ink on top. */
+  --color-pill: #4a2bb5;
 
   --color-danger: #ff8f9c;
   --color-warning: #ffc861;

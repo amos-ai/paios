@@ -29,12 +29,12 @@ export default function AssistantPanel({ status }: { status: BackendStatus }) {
   return (
     <section
       aria-label="Assistant"
-      className="grid min-w-0 grid-cols-[auto_1fr] items-center gap-x-4 gap-y-4 md:gap-x-10 xl:grid-cols-[56.5%_1fr] xl:grid-rows-[13.75rem_auto] xl:items-start xl:gap-0"
+      className="grid min-w-0 grid-cols-[auto_1fr] items-center gap-x-4 gap-y-4 md:gap-x-10 xl:grid-cols-[56.5%_1fr] xl:grid-rows-[minmax(13.75rem,auto)_auto] xl:items-start xl:gap-0"
     >
       <Orb status={status} className="w-28 md:row-span-2 md:mx-6 md:w-44 lg:w-56 xl:mx-0 xl:-mt-[1.8rem] xl:ml-[30.5%] xl:w-[60.4%]" />
       {/* Not a live region: the header already announces the same change. */}
-      <div className="relative min-w-0 md:self-end xl:self-start xl:pt-[4.6rem]">
-        <p className="text-2xl text-title md:text-4xl xl:text-[clamp(1.9rem,4vw-1.2rem,2.9rem)] xl:leading-tight">{headline}</p>
+      <div className="relative min-w-0 md:self-end xl:self-start xl:pt-[4.6rem] xl:pb-3">
+        <p className="text-2xl text-title md:text-4xl xl:text-[clamp(1.75rem,3.9vw-1.35rem,2.9rem)] xl:leading-tight">{headline}</p>
         <p className="mt-1 text-muted md:mt-2 md:text-lg xl:text-[clamp(1.05rem,1.43vw,1.5rem)]">{detail}</p>
       </div>
       <div className="relative max-md:col-span-2 md:self-start xl:-ml-7 [&_p]:text-sm">

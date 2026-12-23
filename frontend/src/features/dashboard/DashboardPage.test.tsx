@@ -104,6 +104,37 @@ test('lists what needs attention and what is left out', async () => {
   expect(screen.getByText(/1 open task is not recommended/)).toBeInTheDocument()
 })
 
+test('shows late trading tasks without opening the list', async () => {
+  stubApi({
+    [DASHBOARD]: () =>
+      Response.json(
+        dashboard({
+          attention: {
+            urgent: [],
+            blocked: [],
+            trading: [
+              task({ id: 1, title: 'Journal', dueDate: '2026-01-10', overdue: true }),
+              task({ id: 2, title: 'Weekly review', dueDate: '2026-01-15', dueToday: true }),
+              task({ id: 3, title: 'Backtest' }),
+            ],
+          },
+        }),
+      ),
+  })
+
+  render(<DashboardPage />)
+
+  // Outside the closed list, so they are visible at once.
+  expect((await screen.findByText('1 overdue')).closest('details')).toBeNull()
+  expect(screen.getByText('1 due today').closest('details')).toBeNull()
+  const rows = within(screen.getByRole('list', { name: 'Open trading tasks' })).getAllByRole('listitem')
+  expect(rows[0]).toHaveTextContent(/Overdue$/)
+  expect(rows[1]).toHaveTextContent(/Due today$/)
+  expect(rows[2]).toHaveTextContent(/^Backtest$/)
+  // "Needs attention" leaves trading out, and must not deny it.
+  expect(screen.getByText('Nothing else overdue or due today.')).toBeInTheDocument()
+})
+
 test('points to creating a task when there is none, and can retry', async () => {
   let attempts = 0
   stubApi({
@@ -114,6 +145,7 @@ test('points to creating a task when there is none, and can retry', async () => 
   fireEvent.click(await screen.findByRole('button', { name: 'Try again' }))
 
   expect(await screen.findByRole('link', { name: 'Create one' })).toHaveAttribute('href', '#tasks')
+  expect(screen.getByText('Nothing overdue or due today.')).toBeInTheDocument()
 })
 
 test("shows how far today's plan is", async () => {

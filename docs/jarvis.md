@@ -17,7 +17,7 @@ The design decisions and stages for turning the PAIOS frontend into a personal c
 | 6 | Remaining pages, accessibility, documentation | Done |
 | 7 | Match the reference: frame | Done |
 | 8 | Match the reference: orb and its states | Done |
-| 9 | Match the reference: hero and focus card | Built, awaiting review |
+| 9 | Match the reference: hero and focus card | Done |
 | 10 | Match the reference: three cards and bottom bar | Planned |
 | 11 | Match the reference: other widths, pages, final check | Planned |
 
@@ -48,13 +48,14 @@ The design decisions and stages for turning the PAIOS frontend into a personal c
 | `accent` | `#4bcbff` | Primary buttons, focus ring, progress |
 | `on-accent` | `#04121a` | Text on `accent` |
 | `glow` | `#a78bfa` | Purple light only |
+| `pill` | `#4a2bb5` | Behind the date on the focus card, with `ink` on top |
 | `danger` | `#ff8f9c` | Errors, overdue, delete |
 | `warning` | `#ffc861` | Due today, blocked |
 | `success` | `#5ee6a8` | Done, saved |
 | `area-1` to `area-4` | `#199ec9` `#8a63e8` `#d55181` `#c98500` | One fixed colour per area in charts, never for text |
 
 - **Two border colours.** `line` only separates. `control` is brighter, at least 3:1 against its background, because things you can use must be easy to find.
-- **Purple is only light.** On its own tint it reaches 4.4:1, too little for badge text.
+- **`glow` is only light.** On its own tint it reaches 4.4:1, too little for badge text.
 - **Background light** (`ambient` in `index.css`) is a faint blue behind the orb and at the bottom left, and a faint purple at the bottom right. The strengths follow colours sampled from the reference image.
 
 ### Glass
@@ -209,14 +210,15 @@ The first version followed the reference loosely. These stages make it the speci
 - **Tests:** one per state, and two showing that nothing moves without a backend.
 - **Result:** 60 frames a second in Chromium with sample data. Still with reduced motion on and when offline.
 
-**Stage 9, hero and focus card (built, awaiting review)**
+**Stage 9, hero and focus card (done)**
 - **Objective:** the reference's greeting, command input and compact focus rows, with the server's real picks.
 - **Files:** `features/assistant/{AssistantPanel,CommandBar}.tsx`, `features/dashboard/{FocusPanel,DashboardPage,Panel}.tsx`, `reasons.ts`. `TradingPanel.tsx` is gone.
 - **Each row shows one short line,** and "Why?" opens the full reason and the project. The order, the rules and the reasons are still the server's.
-- **Trading is a row in the card but outside the numbered list,** because the rules never recommend it. "Show" opens its open tasks.
+- **Trading is a row in the card but outside the numbered list,** because the rules never recommend it. "Show" opens its open tasks. Overdue and due-today counts stand beside the heading, because "Needs attention" leaves trading out. When a trading task is late, that card says "Nothing else overdue or due today."
+- **The greeting is sized to stay on one line** with a short name. A longer one wraps and moves the command input down.
 - **"M4" in the image became the day the picks are for,** which also puts the date on phones.
 - **Left out of the greeting:** "I'm here", because no assistant exists yet. The input is disabled and says "coming later".
-- **Tests:** one new test for the name. Others follow the new heading and short lines, and still check the full reasons.
+- **Tests:** two new ones, for the name and for late trading tasks. Others follow the new heading and short lines, and still check the full reasons.
 - **Result:** at 1536 by 1024 with sample data the page is 2 px taller than the reference. A note about inactive projects makes the card 23 px taller than in the image.
 
 ## Checks
