@@ -13,18 +13,20 @@
   --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
 
   /* Backgrounds, from the page up */
-  --color-canvas: #040817;
-  --color-surface: #0c1428;
-  --color-raised: #1a2540;
+  --color-canvas: #020714;
+  --color-surface: #0b152b;
+  --color-raised: #17264a;
 
   /* line only separates. control outlines things you can use, so it is at least 3:1. */
-  --color-line: #2a3654;
-  --color-control: #65749a;
+  --color-line: #213660;
+  --color-control: #6277ab;
 
-  --color-ink: #e8edf8;
-  --color-muted: #a3afc7;
+  --color-ink: #eaf0ff;
+  --color-muted: #a4b0d4;
+  /* Large headings only. */
+  --color-title: #c3d0ff;
 
-  --color-accent: #38d9f5;
+  --color-accent: #4bcbff;
   --color-on-accent: #04121a;
   /* Light only. Too dim for small text on its own tint. */
   --color-glow: #a78bfa;
@@ -64,13 +66,45 @@
 /* A translucent panel. Do not nest them: each blur costs drawing time and weakens the text. */
 @utility glass {
   background-color: color-mix(in srgb, var(--color-surface) 80%, transparent);
-  /* Any more purple and button borders in that corner become hard to see. */
-  background-image: linear-gradient(135deg, transparent 55%, color-mix(in srgb, var(--color-glow) 14%, transparent));
   backdrop-filter: blur(12px);
 
   @media (prefers-reduced-transparency: reduce) {
     background-color: var(--color-surface);
     backdrop-filter: none;
+  }
+}
+
+/* Light on a panel: brighter at the top left, purple in the bottom right corner, and a thin lit edge. */
+@utility lit {
+  position: relative;
+  background-image:
+    radial-gradient(5rem 3.5rem at 100% 100%, color-mix(in srgb, #7c5cf6 55%, transparent), transparent),
+    linear-gradient(150deg, color-mix(in srgb, #2b5ba8 17%, transparent), transparent 45%);
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    padding: 1px;
+    border-radius: inherit;
+    background: linear-gradient(135deg, #3a5fa6, #1e3158 35%, #263a72 65%, #8f74ff);
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+    pointer-events: none;
+  }
+}
+
+/* The current page in the sidebar. */
+@utility nav-lit {
+  border-color: #2b6fae;
+  background-image: linear-gradient(100deg, #12559a, #0a2140 85%);
+  box-shadow: 0 0 18px color-mix(in srgb, #2f8dff 22%, transparent);
+}
+
+@utility sidebar {
+  @media (width >= 48rem) {
+    background-image: linear-gradient(180deg, #020a17, #06162d 55%, #051228);
   }
 }
 
@@ -83,11 +117,12 @@
   }
 }
 
-/* The light behind the glass. Stronger than this and muted text loses contrast. */
+/* The light behind the page. Stronger than this and muted text loses contrast. */
 @utility ambient {
   background-image:
-    radial-gradient(60rem 40rem at 100% 0%, color-mix(in srgb, var(--color-glow) 18%, transparent), transparent),
-    radial-gradient(50rem 40rem at 0% 100%, color-mix(in srgb, var(--color-accent) 14%, transparent), transparent);
+    radial-gradient(55rem 34rem at 38% 22%, color-mix(in srgb, #1550c8 7%, transparent), transparent),
+    radial-gradient(50rem 26rem at 10% 100%, color-mix(in srgb, #1550c8 15%, transparent), transparent),
+    radial-gradient(40rem 26rem at 100% 90%, color-mix(in srgb, #4a35b8 12%, transparent), transparent);
 }
 
 @layer base {

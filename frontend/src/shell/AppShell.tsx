@@ -3,7 +3,8 @@ import Logo from '../components/Logo.tsx'
 import type { BackendStatus } from '../hooks/useBackendStatus.ts'
 import type { Route } from '../routes.ts'
 import Navigation from './Navigation.tsx'
-import SystemStatus from './SystemStatus.tsx'
+import Ribbon from './Ribbon.tsx'
+import TopBar from './TopBar.tsx'
 
 interface Props {
   page: Route['page']
@@ -16,7 +17,7 @@ export default function AppShell({ page, status, children }: Props) {
   const main = useRef<HTMLElement>(null)
 
   return (
-    <div className="md:flex">
+    <div className="relative min-h-dvh md:flex">
       <div aria-hidden="true" className="ambient pointer-events-none fixed inset-0 -z-10" />
       {/* A button, not a link to #main: the hash chooses the page. */}
       <button
@@ -27,31 +28,31 @@ export default function AppShell({ page, status, children }: Props) {
         Skip to content
       </button>
       {/* No glass on a phone: a blurred parent would trap the fixed menu inside it. */}
-      <header className="md:glass border-line max-md:px-4 max-md:pt-4 md:sticky md:top-0 md:flex md:h-dvh md:w-56 md:shrink-0 md:flex-col md:gap-6 md:overflow-y-auto md:border-r md:p-4">
-        <div className="flex items-center gap-3 md:flex-col md:gap-2 md:py-2">
-          <Logo className="size-8 md:size-14" />
-          <h1 className="text-xl font-medium tracking-widest text-accent">PAIOS</h1>
+      <header className="sidebar max-md:px-4 max-md:pt-4 md:sticky md:top-0 md:flex md:h-dvh md:w-[10.875rem] md:shrink-0 md:flex-col md:overflow-y-auto md:border-r md:border-line md:px-3.5 md:pt-8 md:pb-4">
+        <div className="flex items-center gap-3 md:mb-[2.1rem] md:flex-col md:gap-2">
+          <Logo className="size-9 md:size-[4.75rem]" />
+          <h1 className="text-xl tracking-[0.14em] text-accent md:text-[1.4rem]">PAIOS</h1>
         </div>
         <Navigation current={page} />
-        {/* In the sidebar, below the menu, so the lines never run behind text. They shrink in a low window. */}
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 224 160"
-          className="-mx-4 mt-auto -mb-4 min-h-0 fill-none stroke-2 opacity-60 max-md:hidden"
-        >
-          <path d="M0 80C50 10 100 30 140 75S200 125 224 118" className="stroke-glow" />
-          <path d="M0 100C55 30 105 50 145 92S200 140 224 134" className="stroke-accent" />
-          <path d="M0 120C60 55 110 75 150 110S205 152 224 148" className="stroke-glow/50" />
-        </svg>
-      </header>
-      <div className="min-w-0 flex-1">
-        {/* One status for every width: beside the title on a phone, above the page otherwise. */}
-        <div className="flex justify-end max-md:absolute max-md:top-5 max-md:right-4 md:px-8 md:pt-6">
-          <SystemStatus status={status} />
+        <div className="mx-1.5 mt-auto mb-40 rounded-2xl border border-line bg-surface/60 p-4 text-sm text-muted max-md:hidden [@media(height<56rem)]:hidden">
+          <svg aria-hidden="true" viewBox="0 0 96 32" className="mb-3 w-full fill-none stroke-accent">
+            <path d="M0 24h20c8 0 8-6 13-6s5 5 8 5 4-19 7-19 4 19 7 19 3-5 8-5 5 6 13 6h20" />
+            <path d="M0 24c18 2 22-10 30-10s8 12 18 12 10-12 18-12 12 12 30 10" className="stroke-glow" opacity="0.7" />
+          </svg>
+          Your productivity companion
         </div>
-        <main ref={main} tabIndex={-1} className="p-4 outline-none max-md:pb-24 md:px-8 md:pt-4 md:pb-8">
+      </header>
+      <Ribbon />
+      {/* Above the ribbon. Not positioned on a phone, where the top bar belongs beside the logo. */}
+      <div className="min-w-0 md:relative md:z-2 flex-1 md:pt-8 md:pr-6 md:pl-[2.125rem]">
+        <TopBar status={status} />
+        <main
+          ref={main}
+          tabIndex={-1}
+          className={`outline-none max-md:px-4 max-md:pt-4 max-md:pb-24 md:pb-14 ${page === 'dashboard' ? 'md:pt-10' : 'md:pt-6'}`}
+        >
           {/* The dashboard is a grid. Text and forms are easier to read in a narrow column. */}
-          <div className={`mx-auto ${page === 'dashboard' ? 'max-w-7xl' : 'max-w-3xl'}`}>{children}</div>
+          <div className={`mx-auto ${page === 'dashboard' ? 'max-w-[96rem]' : 'max-w-3xl'}`}>{children}</div>
         </main>
       </div>
     </div>

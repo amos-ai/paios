@@ -1,16 +1,16 @@
 import type { BackendStatus } from '../hooks/useBackendStatus.ts'
 
 const STATES: Record<BackendStatus, { text: string; dot: string }> = {
-  checking: { text: 'Checking backend…', dot: 'bg-muted' },
-  online: { text: 'Backend is up', dot: 'bg-success' },
-  unreachable: { text: 'Backend is unreachable', dot: 'bg-danger' },
+  checking: { text: 'Connecting…', dot: 'border-muted' },
+  online: { text: 'Online', dot: 'border-success' },
+  unreachable: { text: 'Offline', dot: 'border-danger bg-danger' },
 }
 
 export default function SystemStatus({ status }: { status: BackendStatus }) {
   const { text, dot } = STATES[status]
   return (
-    <p role="status" className="flex items-center gap-2 text-sm text-muted">
-      <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${dot}`} />
+    <p role="status" className="flex items-center gap-2.5 text-ink max-md:text-sm">
+      <span aria-hidden="true" className={`size-3 shrink-0 rounded-full border-2 ${dot}`} />
       {text}
     </p>
   )

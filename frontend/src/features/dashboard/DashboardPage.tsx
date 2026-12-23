@@ -62,7 +62,7 @@ export default function DashboardPage({ onRetry }: Props) {
   return (
     <>
       <FocusPanel data={data} busy={busy} error={actionError?.card === 'focus' ? actionError.text : null} onAdd={(item) => add(item, data.today)} />
-      <div className="grid items-start gap-5 md:grid-cols-2 xl:col-span-3 xl:grid-cols-3">
+      <div className="grid gap-5 md:grid-cols-2 xl:col-span-2 xl:min-h-[18.9rem] xl:grid-cols-[minmax(0,445fr)_minmax(0,347fr)_minmax(0,475fr)]">
         <PlanCard
           plan={data.plan}
           tasks={day.data?.tasks}

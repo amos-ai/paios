@@ -14,7 +14,12 @@ The design decisions and stages for turning the PAIOS frontend into a personal c
 | 3 | Dashboard widgets | Done |
 | 4 | Orb and assistant status | Done |
 | 5 | Command bar, and the layout from the reference image | Done |
-| 6 | Remaining pages, accessibility, documentation | Built, awaiting review |
+| 6 | Remaining pages, accessibility, documentation | Done |
+| 7 | Match the reference: frame | Done |
+| 8 | Match the reference: orb and its states | Planned |
+| 9 | Match the reference: hero and focus card | Planned |
+| 10 | Match the reference: three cards and bottom bar | Planned |
+| 11 | Match the reference: other widths, pages, final check | Planned |
 
 ## Ground rules
 
@@ -33,14 +38,14 @@ The design decisions and stages for turning the PAIOS frontend into a personal c
 
 | Token | Value | Use |
 |---|---|---|
-| `canvas` | `#040817` | Page background, inputs |
-| `surface` | `#0c1428` | Cards and forms |
-| `raised` | `#1a2540` | Hover, neutral badges, bar tracks |
-| `line` | `#2a3654` | Separators and card borders |
-| `control` | `#65749a` | Borders of buttons and inputs |
-| `ink` | `#e8edf8` | Main text |
-| `muted` | `#a3afc7` | Secondary text |
-| `accent` | `#38d9f5` | Primary buttons, focus ring, progress |
+| `canvas` | `#020714` | Page background, inputs |
+| `surface` | `#0b152b` | Cards and forms |
+| `raised` | `#17264a` | Hover, neutral badges, bar tracks |
+| `line` | `#213660` | Separators and card borders |
+| `control` | `#6277ab` | Borders of buttons and inputs |
+| `ink` | `#eaf0ff` | Main text |
+| `muted` | `#a4b0d4` | Secondary text |
+| `accent` | `#4bcbff` | Primary buttons, focus ring, progress |
 | `on-accent` | `#04121a` | Text on `accent` |
 | `glow` | `#a78bfa` | Purple light only |
 | `danger` | `#ff8f9c` | Errors, overdue, delete |
@@ -50,7 +55,7 @@ The design decisions and stages for turning the PAIOS frontend into a personal c
 
 - **Two border colours.** `line` only separates. `control` is brighter, at least 3:1 against its background, because things you can use must be easy to find.
 - **Purple is only light.** On its own tint it reaches 4.4:1, too little for badge text.
-- **Background light** (`ambient` in `index.css`) is 18% purple at the top right and 14% cyan at the bottom left. At a calculated 25%, button borders on the page fell below 3:1.
+- **Background light** (`ambient` in `index.css`) is a faint blue behind the orb and at the bottom left, and a faint purple at the bottom right. The strengths follow colours sampled from the reference image.
 
 ### Glass
 - `glass` in `index.css` is a translucent, blurred panel. `CARD` and `LIST` in `src/components/styles.ts` build on it.
@@ -107,7 +112,6 @@ The dashboard follows a reference design: large orb, greeting, focus card at the
 - **The phone header has no glass.** A blurred parent would trap the fixed bottom bar inside it.
 - Choosing a page in the menu scrolls to the top, because the menu now stays in view while scrolling. The browser's Back button is left alone.
 - The five menu icons are small inline drawings, so no icon package is needed.
-- **The wavy lines belong to the sidebar,** below the menu. Fixed to the page, they ran behind text while scrolling.
 - On wide screens the assistant is centred beside the focus card, up to a fixed height, so a very tall card cannot push it down.
 - **The area ring draws tiny shares at about 2%,** so they stay visible. The list beside it has the exact numbers.
 - The dashboard is a wide grid. Every other page keeps a readable width.
@@ -176,12 +180,26 @@ Every stage ends with all tests, the build and lint passing, a browser check at 
 - **Tests:** three new ones: the input is disabled and explained, the greeting follows the hour, and a shortcut opens its page. The Stage 4 test follows the new wording. The review added three more: very small areas in the ring, the greeting in an open tab, and the status check on "Try again".
 - **Result:** checked in Chromium at 375, 768, 1024, 1280 and 1536 px with no sideways scrolling. Lowest measured text contrast is 6.8:1. The area colours pass the colour-blindness checks.
 
-### Stage 6: Remaining pages, accessibility and documentation (built, awaiting review)
+### Stage 6: Remaining pages, accessibility and documentation (done)
 - **Objective:** Today, History, Projects and Tasks feel like one product.
 - **Files:** `src/features/{day,history,projects,tasks}/*`, `components/{styles.ts,LoadError.tsx}`, `README.md`, `docs/spec.md`, `docs/spec_diagram.md`, `CLAUDE.md`.
 - **Change:** styling only, no logic. All pages share one title style, the same card spacing and slightly taller controls. Outcomes, filters, and loading, empty and error messages sit in cards, and the plan has a progress bar. On phones, buttons no longer squeeze the text beside them.
 - **Tests:** the full suite passes unedited, including midnight recovery.
 - **Result:** checked in Chromium at 375, 768, 1024, 1280 and 1536 px with no sideways scrolling; lowest measured text contrast 6.8:1. Creating, planning, completing, reviewing and deleting were done against the real backend with the test database, once by mouse at 1280 px and once with the keyboard alone at 375 px. Every control reached by keyboard had a visible outline and was not covered by the phone menu.
+
+### Stages 7 to 11: Match the reference image
+The first version followed the reference loosely. These stages make it the specification, measured at its own size (1536 by 1024). The image stays out of Git because it contains a personal name.
+
+**Stage 7, frame (done)**
+- **Objective:** the reference's colours, lit card edges, sidebar, top bar, ribbon and column widths.
+- **Files:** `index.css`, `components/{styles.ts,Logo.tsx}`, `shell/*`, `App.tsx`, `dates.ts`, `user.ts`, `hooks/useToday.ts`.
+- **The menu says Home and Planning** instead of Dashboard and Today, and the status says Online or Offline. The addresses are unchanged.
+- **The date in the top bar is the server's,** from `/api/days/today`, because the browser never decides what day it is.
+- **Your name and initials come from `frontend/.env.local`** (`VITE_USER_NAME`, `VITE_USER_INITIALS`), which Git ignores. Without the file, no name or badge is shown.
+- **The ribbon belongs to the bottom of the page, not the window,** so it never scrolls behind text. This replaces the sidebar lines.
+- **Left out:** Settings, Analytics and notifications, because they do not exist.
+- **Tests:** one new test for the date and the badge. Existing ones follow the new wording.
+- **Result:** the sidebar, date, badge and columns are within 4 px of the reference. Card heights follow in stages 9 and 10.
 
 ## Checks
 
