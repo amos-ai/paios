@@ -25,7 +25,7 @@ The design decisions and stages for turning the PAIOS frontend into a personal c
 
 1. All M0 to M4 features keep working, including project deletion.
 2. The Java focus policy decides what matters. The frontend shows its picks, order and reasons, and never recalculates them.
-3. The interface never claims an AI ability that does not exist. The AI briefing arrives in M5.
+3. The interface never claims an AI ability that does not exist. The AI briefing arrived in M5.
 4. API calls go through `src/api/`, as today.
 5. No backend or database changes, and no new packages.
 6. Existing tests pass. Roles, accessible names and wording stay the same unless a stage says otherwise.
@@ -84,15 +84,15 @@ The design decisions and stages for turning the PAIOS frontend into a personal c
 - **The two orbits move against each other,** using two named animations. A separate direction class was overwritten by the animation's own setting.
 
 ### Assistant status
-- It shows only what is true: checking, online or unreachable, from the existing health check. Beside it: "AI briefing: not available yet".
+- It shows only what is true: checking, online or unreachable, from the existing health check. Since M5, the button that generates the AI briefing is below it, with a tooltip that says what is sent and to whom.
 - **The panel has its own wording** instead of reusing `SystemStatus`: "Connecting…", "Systems offline", or a greeting with "What should we focus on today?" A question stays true when the dashboard itself fails to load. The header already announces the change, and a second copy would make screen readers say it twice.
 - **The panel sits outside `DashboardPage`,** so it still shows the state when the dashboard cannot load.
-- **The orb can look idle, listening, thinking or responding, but the app only uses idle.** The others are ready for M5. While developing, `#orb` shows all of them; that page is not part of the built app.
+- **The orb can look idle, listening, thinking or responding, and the app uses idle and, while a briefing is being generated, thinking.** The other two are unused. While developing, `#orb` shows all of them; that page is not part of the built app.
 - The health check runs on load and again when the window regains focus, so it does not go stale in an open tab. Every "Try again" also repeats it, and reads the date again.
 - The greeting checks the hour once a minute, so it stays right in a tab left open all day.
 
 ### Command bar and shortcuts
-- The input is disabled, marked "Coming later", and says that commands are not available yet. It must not look as if it understands language.
+- The input is disabled and marked "coming later". It must not look as if it understands language.
 - The shortcuts are plain links to existing pages, in a bar at the bottom of the dashboard.
 
 ### Reference image
@@ -119,7 +119,7 @@ The dashboard follows a reference design: large orb, greeting, focus card at the
 - On wide screens the assistant is centred beside the focus card, up to a fixed height, so a very tall card cannot push it down.
 - **The area ring draws tiny shares at about 2%,** so they stay visible. The list beside it has the exact numbers.
 - The dashboard is a wide grid. Every other page keeps a readable width.
-- **Dashboard order:** assistant and focus first, then plan, attention and areas, then the shortcuts. On phones they stack in the same order.
+- **Dashboard order:** assistant and focus first, then the AI briefing if there is one, then plan, attention and areas, then the shortcuts. On phones they stack in the same order.
 - **The first focus pick is highlighted** because the server put it first. The number says the same without colour.
 
 ### Data and state
@@ -134,7 +134,7 @@ The dashboard follows a reference design: large orb, greeting, focus card at the
 src/
   shell/        AppShell, Navigation, TopBar, Ribbon, SystemStatus
   features/
-    assistant/  AssistantPanel, Orb, CommandBar, Shortcuts (M5's briefing can join it)
+    assistant/  AssistantPanel, Orb, CommandBar, Shortcuts (M5 added briefing/ beside it)
     dashboard/  DashboardPage + FocusPanel, PlanCard, AttentionPanel, AreaPanel
     day/ history/ projects/ tasks/
   components/   Badge, Form, LoadError, ProgressBar, Tick, styles.ts

@@ -2,7 +2,7 @@
 
 A single-user productivity and decision-support app. Design and milestones: [docs/spec.md](docs/spec.md).
 
-**Status:** M4.5 (projects, tasks, daily planning and reviews, focus and dashboard, with a new dark design described in [docs/jarvis.md](docs/jarvis.md)). Use it at http://localhost:5173.
+**Status:** M5 (projects, tasks, daily planning and reviews, focus, dashboard and an AI daily briefing, in the dark design described in [docs/jarvis.md](docs/jarvis.md)). Use it at http://localhost:5173.
 
 ## Requirements
 Java 25, Node 22.12 or newer, PostgreSQL 18.
@@ -50,7 +50,7 @@ Without `projectId`, tasks of archived projects are left out.
 ## Dashboard and focus
 The app opens on the **Dashboard**: up to three recommended tasks with the reason for each, today's progress, what is overdue, blocked or coming up, trading commitments and open tasks by area. **Add to today's plan** adds one recommendation; nothing changes unless you click. **Today's plan** lists the planned tasks, and you can tick them off there.
 
-The assistant panel greets you and shows whether the backend is reachable. **There is no AI yet:** its command box is disabled and the briefing comes in M5. The shortcuts at the bottom are ordinary links.
+The assistant panel greets you and shows whether the backend is reachable. Its button generates the [AI briefing](#ai-briefing), which is the only thing the AI does: the command box is still disabled. The shortcuts at the bottom are ordinary links.
 
 **What can be recommended:** tasks that are to do or in progress, in an **active** project outside Trading.
 
@@ -64,6 +64,23 @@ A slot with no match takes the next task by area order.
 **Order inside an area:** overdue or due, project priority, task priority, in progress, earlier due date, oldest entry.
 
 The same picks appear as suggestions when you edit a plan, judged on the day you are planning.
+
+## AI briefing
+**Generate briefing** asks an AI to explain today's focus: a summary, a reason and a next step for each task, risks, and doubts about the order. **PAIOS chooses the tasks and their order.** An answer that changes either is rejected. The AI cannot change anything, and it can be wrong.
+
+**Setup:** put an [OpenRouter](https://openrouter.ai) key in `.env` as `OPENROUTER_API_KEY` and restart the backend. Without one, everything else works. Never commit or share the key.
+
+**What leaves your computer:** nothing until you click. Then the titles, project names, areas, priorities, statuses and dates of your focus, urgent and blocked tasks, whether a focus task is in today's plan and why it was chosen, and plan and area counts go to OpenRouter and NVIDIA. Never sent: descriptions, project objectives, outcomes, reviews and anything about Trading.
+
+**The free model is for development and testing only.** Its terms forbid personal and confidential data, and NVIDIA may use what is sent to improve its models. Keep such details out of task and project names.
+
+**Limits:** five saved briefings a day, one at a time. It usually takes seconds, and about three minutes at worst. The latest briefing stays on the dashboard, where you can minimize it. It says when it is from an earlier day or your focus has changed since.
+
+| Method and path | Purpose |
+|---|---|
+| `POST /api/briefings` | Generate. Send the JSON body `{}` |
+| `GET /api/briefings/latest` | The latest briefing, whether the AI is set up, and how many are left today |
+| `GET /api/briefings?from=&to=` | History, newest first. Default: the last 30 days. At most 366. No screen yet |
 
 ## Daily planning
 

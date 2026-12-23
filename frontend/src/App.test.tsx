@@ -2,6 +2,7 @@ import { dashboard } from './test/dashboard.ts'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import App from './App.tsx'
+import { latestBriefing } from './test/briefings.ts'
 import { stubApi } from './test/projects.ts'
 
 afterEach(() => {
@@ -25,6 +26,7 @@ const emptyDay = {
 const routes = {
   'GET /api/dashboard': () => Response.json(dashboard()),
   'GET /actuator/health': () => Response.json({ status: 'UP' }),
+  'GET /api/briefings/latest': () => Response.json(latestBriefing()),
   'GET /api/days/today': () => Response.json(emptyDay),
   'GET /api/days?from=2025-12-16&to=2026-01-15': () => Response.json([]),
   'GET /api/projects': () => Response.json([]),
