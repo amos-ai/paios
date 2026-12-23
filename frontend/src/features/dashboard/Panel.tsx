@@ -12,9 +12,9 @@ interface Props {
 /** The frame of a dashboard widget. It is glass, so what goes inside must not be. */
 export default function Panel({ title, icon, aside, children }: Props) {
   return (
-    <section aria-label={title} className={`${CARD} min-w-0 space-y-4 p-5`}>
+    <section aria-label={title} className={`${CARD} flex min-w-0 flex-col gap-4 p-5`}>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <h2 className="flex items-center gap-3 font-semibold">
+        <h2 className="flex items-center gap-3 text-lg font-medium">
           <PanelIcon path={icon} />
           {title}
         </h2>

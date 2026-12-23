@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { addTaskToDay, getDashboard, type FocusItem } from '../../api/dashboard.ts'
 import { getToday, type DayItem } from '../../api/days.ts'
-import { setTaskStatus } from '../../api/tasks.ts'
+import { listTasks, setTaskStatus } from '../../api/tasks.ts'
 import LoadError from '../../components/LoadError.tsx'
 import { MESSAGE } from '../../components/styles.ts'
 import { useLoad } from '../../hooks/useLoad.ts'
@@ -15,11 +15,16 @@ interface Props {
   onRetry?: () => void
 }
 
+// Outside the component, so that it stays the same function between renders.
+const getOpenTasks = () => listTasks({ sort: 'DUE_DATE' })
+
 /** Loads everything and shares it out: the widgets never load anything themselves. */
 export default function DashboardPage({ onRetry }: Props) {
   const { data, error, reload } = useLoad(getDashboard)
   // The dashboard has only the plan's counts. The tasks come from the day, and the rest works without them.
   const day = useLoad(getToday)
+  // For what is coming up: the dashboard only has what is already due.
+  const openTasks = useLoad(getOpenTasks)
   const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState<{ card: 'focus' | 'plan'; text: string } | null>(null)
 
@@ -36,6 +41,7 @@ export default function DashboardPage({ onRetry }: Props) {
       // Also after a failure: the date or the task may have changed meanwhile.
       reload()
       day.reload()
+      openTasks.reload()
       setBusy(false)
     }
   }
@@ -52,6 +58,7 @@ export default function DashboardPage({ onRetry }: Props) {
     onRetry?.()
     reload()
     day.reload()
+    openTasks.reload()
   }
 
   if (error) return <LoadError boxed what="the dashboard" error={error} onRetry={retry} />
@@ -69,7 +76,12 @@ export default function DashboardPage({ onRetry }: Props) {
           error={actionError?.card === 'plan' ? actionError.text : null}
           onToggle={toggle}
         />
-        <AttentionPanel attention={data.attention} />
+        <AttentionPanel
+          attention={data.attention}
+          today={data.today}
+          openTasks={openTasks.data}
+          openTasksFailed={Boolean(openTasks.error)}
+        />
         <div className="grid min-w-0 md:max-xl:col-span-2">
           <AreaPanel areas={data.areas} />
         </div>

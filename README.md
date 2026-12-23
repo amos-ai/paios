@@ -48,7 +48,7 @@ Body: `projectId`, `title`, `priority`, `status` (required), `description` and `
 Without `projectId`, tasks of archived projects are left out.
 
 ## Dashboard and focus
-The app opens on the **Dashboard**: up to three recommended tasks with the reason for each, today's progress, what is overdue or blocked, trading commitments and open tasks by area. **Add to today's plan** adds one recommendation; nothing changes unless you click. **Today's plan** lists the planned tasks, and you can tick them off there.
+The app opens on the **Dashboard**: up to three recommended tasks with the reason for each, today's progress, what is overdue, blocked or coming up, trading commitments and open tasks by area. **Add to today's plan** adds one recommendation; nothing changes unless you click. **Today's plan** lists the planned tasks, and you can tick them off there.
 
 The assistant panel greets you and shows whether the backend is reachable. **There is no AI yet:** its command box is disabled and the briefing comes in M5. The shortcuts at the bottom are ordinary links.
 

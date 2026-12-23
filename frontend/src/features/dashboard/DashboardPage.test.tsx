@@ -59,8 +59,8 @@ test('adds a recommendation to today only when asked', async () => {
 
   render(<DashboardPage />)
   const button = await screen.findByRole('button', { name: "Add Write CV to today's plan" })
-  // The dashboard and the day, once each. Nothing is written before the click.
-  expect(fetch.mock.calls.map(([path]) => path)).toEqual(['/api/dashboard', '/api/days/today'])
+  // The dashboard, the day and the open tasks, once each. Nothing is written before the click.
+  expect(fetch.mock.calls.map(([path]) => path)).toEqual(['/api/dashboard', '/api/days/today', '/api/tasks?sort=DUE_DATE'])
   fireEvent.click(button)
 
   expect(await screen.findByText("In today's plan")).toBeInTheDocument()
@@ -131,8 +131,81 @@ test('shows late trading tasks without opening the list', async () => {
   expect(rows[0]).toHaveTextContent(/Overdue$/)
   expect(rows[1]).toHaveTextContent(/Due today$/)
   expect(rows[2]).toHaveTextContent(/^Backtest$/)
-  // "Needs attention" leaves trading out, and must not deny it.
-  expect(screen.getByText('Nothing else overdue or due today.')).toBeInTheDocument()
+  // Late commitments also need attention, in date order and labelled.
+  const late = within(screen.getByRole('list', { name: 'Overdue or due today' })).getAllByRole('listitem')
+  expect(late).toHaveLength(2)
+  expect(late[0]).toHaveTextContent(/Journal.*Trading$/)
+  expect(late[1]).toHaveTextContent(/Weekly review.*Trading$/)
+})
+
+test('shows the next three tasks to come, trading included', async () => {
+  const trading = task({ id: 3, title: 'Journal', dueDate: '2026-01-16' })
+  stubApi({
+    [DASHBOARD]: () => Response.json(dashboard({ attention: { urgent: [], blocked: [], trading: [trading] } })),
+    'GET /api/tasks?sort=DUE_DATE': () =>
+      Response.json([
+        task({ id: 1, title: 'Late', dueDate: '2026-01-14', overdue: true }),
+        task({ id: 2, title: 'Now', dueDate: '2026-01-15', dueToday: true }),
+        trading,
+        task({ id: 4, title: 'Stuck', dueDate: '2026-01-16', status: 'BLOCKED' }),
+        task({ id: 5, title: 'First', dueDate: '2026-01-16' }),
+        task({ id: 6, title: 'Second', dueDate: '2026-01-17' }),
+        task({ id: 7, title: 'Third', dueDate: '2026-01-18' }),
+        task({ id: 8, title: 'Fourth', dueDate: '2026-01-19' }),
+        task({ id: 9, title: 'Someday' }),
+      ]),
+  })
+
+  render(<DashboardPage />)
+
+  const rows = within(await screen.findByRole('list', { name: 'Coming up' })).getAllByRole('listitem')
+  expect(rows).toHaveLength(3)
+  expect(rows[0]).toHaveTextContent(/^Due 16 Jan 2026 Journal.*Trading$/)
+  expect(rows[1]).toHaveTextContent('First')
+  expect(rows[2]).toHaveTextContent('Second')
+  expect(screen.getByRole('link', { name: 'View all tasks' })).toHaveAttribute('href', '#tasks')
+})
+
+test('keeps the rest of the dashboard when the coming tasks cannot load', async () => {
+  stubApi({
+    [DASHBOARD]: () =>
+      Response.json(
+        dashboard({
+          attention: { urgent: [task({ title: 'Now', dueDate: '2026-01-15', dueToday: true })], blocked: [], trading: [] },
+        }),
+      ),
+    'GET /api/tasks?sort=DUE_DATE': () => new Response('', { status: 500 }),
+  })
+
+  render(<DashboardPage />)
+
+  expect(await screen.findByText('Coming tasks are not available right now.')).toBeInTheDocument()
+  expect(screen.getByRole('list', { name: 'Overdue or due today' })).toHaveTextContent('Today Now')
+})
+
+test('merges trading by date, and never says nothing is late above a late blocked task', async () => {
+  const blockedTrading = task({ id: 3, title: 'Broker', status: 'BLOCKED', dueDate: '2026-01-12', overdue: true })
+  const lateTrading = task({ id: 2, title: 'Journal', dueDate: '2026-01-10', overdue: true })
+  let trading = [lateTrading, blockedTrading]
+  let urgent = [task({ id: 1, title: 'Late', dueDate: '2026-01-14', overdue: true })]
+  stubApi({
+    [DASHBOARD]: () => Response.json(dashboard({ attention: { urgent, blocked: [], trading } })),
+  })
+
+  const { unmount } = render(<DashboardPage />)
+  const rows = within(await screen.findByRole('list', { name: 'Overdue or due today' })).getAllByRole('listitem')
+  expect(rows).toHaveLength(2)
+  expect(rows[0]).toHaveTextContent('Journal')
+  expect(rows[1]).toHaveTextContent('Late')
+  expect(rows[1]).not.toHaveTextContent('Trading')
+  expect(screen.getByRole('list', { name: 'Blocked' })).toHaveTextContent(/Overdue.*Broker.*Trading$/)
+  unmount()
+
+  trading = [blockedTrading]
+  urgent = []
+  render(<DashboardPage />)
+  expect(await screen.findByRole('list', { name: 'Blocked' })).toHaveTextContent('Broker')
+  expect(screen.queryByText('Nothing overdue or due today.')).not.toBeInTheDocument()
 })
 
 test('points to creating a task when there is none, and can retry', async () => {

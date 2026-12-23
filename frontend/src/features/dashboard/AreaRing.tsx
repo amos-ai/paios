@@ -21,7 +21,7 @@ export default function AreaRing({ areas }: { areas: Dashboard['areas'] }) {
   }))
 
   return (
-    <div aria-hidden="true" className="relative size-32 shrink-0">
+    <div aria-hidden="true" className="relative size-36 shrink-0">
       <svg viewBox="0 0 120 120" className="-rotate-90 fill-none">
         <circle cx="60" cy="60" r={RADIUS} className="stroke-raised" strokeWidth="9" />
         {segments.map(({ category, length, start }) => (

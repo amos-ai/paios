@@ -18,7 +18,7 @@ The design decisions and stages for turning the PAIOS frontend into a personal c
 | 7 | Match the reference: frame | Done |
 | 8 | Match the reference: orb and its states | Done |
 | 9 | Match the reference: hero and focus card | Done |
-| 10 | Match the reference: three cards and bottom bar | Planned |
+| 10 | Match the reference: three cards and bottom bar | Done |
 | 11 | Match the reference: other widths, pages, final check | Planned |
 
 ## Ground rules
@@ -103,7 +103,9 @@ The dashboard follows a reference design: large orb, greeting, focus card at the
 | "Good evening" followed by a name | The name comes from `frontend/.env.local`, which Git ignores. Without it, the greeting has no name |
 | "I'm here", "Ask PAIOS anything", microphone | No assistant exists yet: a disabled command bar, no microphone |
 | Focus listed by area, with trading fourth | The server's three task picks with their reasons. Trading is a row without a number |
-| Upcoming events | Overdue, due and blocked tasks on a timeline |
+| Upcoming events | Overdue, due and blocked tasks on a timeline, then the next three with a later due date |
+| "Continue Focus" | "Open today". There is no focus timer |
+| "Try asking:" | "Go to:", because the buttons are links |
 | "2 of 4 priorities on track" | A ring of open tasks by area, from real counts |
 | Notifications, profile picture, Settings, Analytics | Left out |
 | Date pill | The date is in the focus heading, from the server |
@@ -121,8 +123,8 @@ The dashboard follows a reference design: large orb, greeting, focus card at the
 - **The first focus pick is highlighted** because the server put it first. The number says the same without colour.
 
 ### Data and state
-- The dashboard makes two requests on load: `/api/dashboard`, and `/api/days/today` for the names of the planned tasks. If the second fails, the plan card still shows its counts. Widgets receive props and do not fetch.
-- **The plan card is a working checklist.** Ticking a task sends the same request as "Complete" on Today, then both requests run again, because the focus picks may change.
+- The dashboard makes three requests on load: `/api/dashboard`, `/api/days/today` for the names of the planned tasks, and `/api/tasks` for what is coming up. If the second fails, the plan card still shows its counts. If the third fails, only the coming tasks are missing. Widgets receive props and do not fetch.
+- **The plan card is a working checklist.** Ticking a task sends the same request as "Complete" on Today, then all three requests run again, because the focus picks may change.
 - No global store, router, component library, animation library, icon package or theme provider.
 
 ## Target structure
@@ -214,12 +216,23 @@ The first version followed the reference loosely. These stages make it the speci
 - **Objective:** the reference's greeting, command input and compact focus rows, with the server's real picks.
 - **Files:** `features/assistant/{AssistantPanel,CommandBar}.tsx`, `features/dashboard/{FocusPanel,DashboardPage,Panel}.tsx`, `reasons.ts`. `TradingPanel.tsx` is gone.
 - **Each row shows one short line,** and "Why?" opens the full reason and the project. The order, the rules and the reasons are still the server's.
-- **Trading is a row in the card but outside the numbered list,** because the rules never recommend it. "Show" opens its open tasks. Overdue and due-today counts stand beside the heading, because "Needs attention" leaves trading out. When a trading task is late, that card says "Nothing else overdue or due today."
+- **Trading is a row in the card but outside the numbered list,** because the rules never recommend it. "Show" opens its open tasks. Overdue and due-today counts stand beside the heading.
 - **The greeting is sized to stay on one line** with a short name. A longer one wraps and moves the command input down.
 - **"M4" in the image became the day the picks are for,** which also puts the date on phones.
 - **Left out of the greeting:** "I'm here", because no assistant exists yet. The input is disabled and says "coming later".
 - **Tests:** two new ones, for the name and for late trading tasks. Others follow the new heading and short lines, and still check the full reasons.
 - **Result:** at 1536 by 1024 with sample data the page is 2 px taller than the reference. A note about inactive projects makes the card 23 px taller than in the image.
+
+**Stage 10, three cards and bottom bar (done)**
+- **Objective:** the reference's card positions, task tiles, timeline, larger ring and tall bottom bar.
+- **Files:** `features/dashboard/{PlanCard,AttentionPanel,AreaPanel,AreaRing,TaskRows,Panel,DashboardPage}.tsx`, `features/assistant/Shortcuts.tsx`, `App.tsx`.
+- **Planned tasks are tiles with a round tick.** They are still ordinary checkboxes, named by the task alone. The progress bar is gone from this card, because the count says the same.
+- **"Needs attention" also shows what is coming up:** the next three tasks due after today, from the existing tasks API. This is a small new feature, chosen with the stage. Blocked tasks have their own list.
+- **Trading appears in "Needs attention" with a label,** whether late, blocked or coming up. It is still never recommended: being late is a fact, not a priority. A late trading task therefore shows in both cards.
+- **Long lists scroll inside their card** when cards stand side by side, so one card cannot stretch the others.
+- **The area ring still counts open tasks,** because PAIOS has no data for "on track".
+- **Tests:** three new ones, for which tasks are coming up, for a failed request and for trading among the late and blocked tasks. The test of requests on load now expects three.
+- **Result:** at 1536 by 1024 the cards and the bar are within 1 px of the reference when the dashboard is empty. Three coming tasks make the cards about 26 px taller.
 
 ## Checks
 

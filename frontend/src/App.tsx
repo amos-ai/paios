@@ -22,13 +22,13 @@ export default function App() {
     <AppShell page={route.page} status={status}>
       {route.page === 'dashboard' && (
         // The assistant is outside the page, so it still shows the state when the dashboard cannot load.
-        <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_18rem] xl:gap-y-9">
+        <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_18rem] xl:gap-y-[1.6rem]">
           {/* Centred beside the focus card, up to a height: a very tall card must not push it off the screen. */}
           <div className="grid min-w-0 items-center xl:items-start xl:max-h-[42rem] xl:self-stretch">
             <AssistantPanel status={status} />
           </div>
           <DashboardPage onRetry={recheck} />
-          <div className="xl:col-span-2 xl:mx-11 xl:mt-1.5">
+          <div className="xl:col-span-2 xl:mx-11 xl:mt-[1.15rem]">
             <Shortcuts />
           </div>
         </div>

@@ -14,7 +14,7 @@ PAIOS is a single-user productivity app that tracks projects and tasks, supports
 | 1 | Software Engineering (first developer job) | Always takes the top focus slot when it has open work |
 | 2 | Premium Website Business | Gets a reserved slot |
 | 3 | RestOS | Discovery and validation work, fills spare capacity |
-| – | Trading | Never competes for focus. Listed separately as commitments |
+| – | Trading | Never competes for focus. Listed separately as commitments, and labelled among the tasks that need attention |
 
 An "area" is a project's `category`.
 

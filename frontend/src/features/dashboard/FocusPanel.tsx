@@ -104,7 +104,7 @@ export default function FocusPanel({ data, busy, error, onAdd }: Props) {
 
 /**
  * Commitments only: trading never competes for focus, so it has no number and is outside the list.
- * "Needs attention" leaves trading out, so what is late must show here without opening the list.
+ * What is late shows without opening the list.
  */
 function Trading({ tasks }: { tasks: Task[] }) {
   const overdue = tasks.filter((task) => task.overdue).length
