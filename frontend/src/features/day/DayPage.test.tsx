@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import { day, item } from '../../test/days.ts'
+import type { TaskStatus } from '../../api/tasks.ts'
 import { stubApi } from '../../test/projects.ts'
 import { task } from '../../test/tasks.ts'
 import DayPage from './DayPage.tsx'
@@ -49,6 +50,24 @@ test('completes a task through the task API and reloads the day', async () => {
 
   expect(await screen.findByText('1 of 1 done')).toBeInTheDocument()
   expect(sent).toEqual({ status: 'DONE' })
+})
+
+test('reopening gives a task back the status it had', async () => {
+  let status: TaskStatus = 'IN_PROGRESS'
+  stubApi({
+    [TODAY]: () => Response.json(day({ tasks: [item({ status, completedOnDay: status === 'DONE' })] })),
+    'PATCH /api/tasks/1/status': (body) => {
+      status = (body as { status: TaskStatus }).status
+      return Response.json(task({ status }))
+    },
+  })
+
+  render(<DayPage />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Complete Write CV' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Reopen Write CV' }))
+
+  expect(await screen.findByText('In progress')).toBeInTheDocument()
+  expect(status).toBe('IN_PROGRESS')
 })
 
 test('ticks an outcome', async () => {

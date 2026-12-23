@@ -9,6 +9,7 @@ import { planEntries } from './plan.ts'
 import PlanEditor from './PlanEditor.tsx'
 import PlanView from './PlanView.tsx'
 import ReviewForm from './ReviewForm.tsx'
+import { useTickStatus } from '../../hooks/useTickStatus.ts'
 import { useDay } from './useDay.ts'
 
 interface Props {
@@ -16,11 +17,14 @@ interface Props {
   date?: string
   /** Open the editor with the previous day's unfinished tasks. */
   carry?: boolean
+  /** The server's date as last read, which can be newer than this page. */
+  serverToday?: string
 }
 
-export default function DayPage({ date, carry = false }: Props) {
+export default function DayPage({ date, carry = false, serverToday }: Props) {
   const { day, error, reload } = useDay(date)
   const [editing, setEditing] = useState(carry)
+  const tickStatus = useTickStatus()
   const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
 
@@ -39,7 +43,8 @@ export default function DayPage({ date, carry = false }: Props) {
 
   function toggle(item: DayItem) {
     // The task module does the work; the day is only reloaded.
-    act(item.title, () => setTaskStatus(item.taskId!, item.status === 'DONE' ? 'TODO' : 'DONE'))
+    const status = tickStatus(item.taskId!, item.status, item.status !== 'DONE')
+    act(item.title, () => setTaskStatus(item.taskId!, status))
   }
 
   /** saved is the date written to, or null if nothing was. */
@@ -62,6 +67,8 @@ export default function DayPage({ date, carry = false }: Props) {
   if (!day) return <p className={MESSAGE}>Loading the day…</p>
 
   const isToday = day.date === day.today
+  // A past day looks the same whatever today is.
+  const outdated = Boolean(serverToday && day.today < serverToday && day.date >= day.today)
 
   return (
     <section aria-labelledby="day-heading" className="space-y-4">
@@ -96,6 +103,21 @@ export default function DayPage({ date, carry = false }: Props) {
           )}
         </div>
       </div>
+
+      {/* Never reloaded by itself: that could take away a plan being written. */}
+      {outdated && (
+        <div role="status" className="flex flex-wrap items-center gap-3 rounded-2xl border border-warning/40 bg-warning/10 p-4 text-sm">
+          <p>
+            The date has changed to {formatDay(serverToday!)}.
+            {editing && ' Your plan is still here. Save or cancel it first.'}
+          </p>
+          {!editing && (
+            <button type="button" className={BUTTON} onClick={reload}>
+              Update this page
+            </button>
+          )}
+        </div>
+      )}
 
       {actionError && (
         <p role="alert" className="text-sm text-danger">

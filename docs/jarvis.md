@@ -19,7 +19,7 @@ The design decisions and stages for turning the PAIOS frontend into a personal c
 | 8 | Match the reference: orb and its states | Done |
 | 9 | Match the reference: hero and focus card | Done |
 | 10 | Match the reference: three cards and bottom bar | Done |
-| 11 | Match the reference: other widths, pages, final check | Planned |
+| 11 | Match the reference: other widths, pages, final check | Done |
 
 ## Ground rules
 
@@ -88,7 +88,7 @@ The design decisions and stages for turning the PAIOS frontend into a personal c
 - **The panel has its own wording** instead of reusing `SystemStatus`: "Connecting…", "Systems offline", or a greeting with "What should we focus on today?" A question stays true when the dashboard itself fails to load. The header already announces the change, and a second copy would make screen readers say it twice.
 - **The panel sits outside `DashboardPage`,** so it still shows the state when the dashboard cannot load.
 - **The orb can look idle, listening, thinking or responding, but the app only uses idle.** The others are ready for M5. While developing, `#orb` shows all of them; that page is not part of the built app.
-- The health check runs on load and again when the window regains focus, so it does not go stale in an open tab. "Try again" on the dashboard also repeats it.
+- The health check runs on load and again when the window regains focus, so it does not go stale in an open tab. Every "Try again" also repeats it, and reads the date again.
 - The greeting checks the hour once a minute, so it stays right in a tab left open all day.
 
 ### Command bar and shortcuts
@@ -119,24 +119,25 @@ The dashboard follows a reference design: large orb, greeting, focus card at the
 - On wide screens the assistant is centred beside the focus card, up to a fixed height, so a very tall card cannot push it down.
 - **The area ring draws tiny shares at about 2%,** so they stay visible. The list beside it has the exact numbers.
 - The dashboard is a wide grid. Every other page keeps a readable width.
-- **Dashboard order:** assistant and focus first, then plan, attention, areas and trading, then the shortcuts. On phones they stack in the same order.
+- **Dashboard order:** assistant and focus first, then plan, attention and areas, then the shortcuts. On phones they stack in the same order.
 - **The first focus pick is highlighted** because the server put it first. The number says the same without colour.
 
 ### Data and state
 - The dashboard makes three requests on load: `/api/dashboard`, `/api/days/today` for the names of the planned tasks, and `/api/tasks` for what is coming up. If the second fails, the plan card still shows its counts. If the third fails, only the coming tasks are missing. Widgets receive props and do not fetch.
-- **The plan card is a working checklist.** Ticking a task sends the same request as "Complete" on Today, then all three requests run again, because the focus picks may change.
+- **The plan card is a working checklist.** Ticking a task sends the same request as "Complete" on Today, then all three requests run again, because the focus picks may change. Quick ticks show at once and are saved one after another. Unticking gives a task its earlier status back, until the page is left.
+- **When the server's date changes,** the dashboard loads again. Planning only says so and offers a button, so an unsaved plan is never taken away.
 - No global store, router, component library, animation library, icon package or theme provider.
 
 ## Target structure
 
 ```
 src/
-  shell/        AppShell, Navigation, SystemStatus
+  shell/        AppShell, Navigation, TopBar, Ribbon, SystemStatus
   features/
-    assistant/  AssistantPanel, Orb, CommandBar (M5's briefing can join it)
-    dashboard/  DashboardPage + FocusPanel, PlanCard, AttentionPanel, TradingPanel, AreaPanel
+    assistant/  AssistantPanel, Orb, CommandBar, Shortcuts (M5's briefing can join it)
+    dashboard/  DashboardPage + FocusPanel, PlanCard, AttentionPanel, AreaPanel
     day/ history/ projects/ tasks/
-  components/   Badge, Form, LoadError, ProgressBar, styles.ts
+  components/   Badge, Form, LoadError, ProgressBar, Tick, styles.ts
   hooks/        + useBackendStatus, shared by the status text and the orb
 ```
 
@@ -233,6 +234,16 @@ The first version followed the reference loosely. These stages make it the speci
 - **The area ring still counts open tasks,** because PAIOS has no data for "on track".
 - **Tests:** three new ones, for which tasks are coming up, for a failed request and for trading among the late and blocked tasks. The test of requests on load now expects three.
 - **Result:** at 1536 by 1024 the cards and the bar are within 1 px of the reference when the dashboard is empty. Three coming tasks make the cards about 26 px taller.
+
+**Stage 11, other widths, pages and final check (done)**
+- **Objective:** nothing is cut off between phone and desktop, and the other pages match the dashboard.
+- **Files:** `components/{Tick,Form}.tsx`, `features/assistant/AssistantPanel.tsx`, `features/dashboard/{PlanCard,AttentionPanel}.tsx`, `features/day/PlanView.tsx`, `features/tasks/TaskFilters.tsx`, `features/projects/ProjectsPage.tsx`.
+- **Tablet:** a smaller greeting and orb, task filters two per row, and a taller plan list, so nothing is cut off at 768 px.
+- **Forms are the same glass cards** as everything else. Their fields and inner lists stay solid.
+- **One round tick everywhere** (`Tick.tsx`): a checkbox on the dashboard and for outcomes, and a button on Planning, which keeps its "Complete" and "Reopen" names.
+- **Other pages keep the narrow column,** because text and forms are easier to read in it.
+- **Tests:** none new for the styling. The final review led to ten new ones, for retries, the change of date, quick ticks and undoing a tick. All existing ones pass unedited.
+- **Result:** no sideways scrolling on any page from 375 to 1920 px. The lowest text contrast, measured from the pixels behind the text, is 5:1. Details are in [review-code.md](review-code.md).
 
 ## Checks
 

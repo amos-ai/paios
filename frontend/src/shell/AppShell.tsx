@@ -9,11 +9,13 @@ import TopBar from './TopBar.tsx'
 interface Props {
   page: Route['page']
   status: BackendStatus
+  /** The server's date. Undefined while it is unknown. */
+  today?: string
   children: React.ReactNode
 }
 
 /** Everything around a page: background, title, status and menu. */
-export default function AppShell({ page, status, children }: Props) {
+export default function AppShell({ page, status, today, children }: Props) {
   const main = useRef<HTMLElement>(null)
 
   return (
@@ -45,7 +47,7 @@ export default function AppShell({ page, status, children }: Props) {
       <Ribbon />
       {/* Above the ribbon, and clipped so the orb's trails stay off the menu. Not positioned on a phone, where the top bar belongs beside the logo. */}
       <div className="min-w-0 flex-1 md:relative md:z-2 md:overflow-x-clip md:pt-8 md:pr-6 md:pl-[2.125rem]">
-        <TopBar status={status} />
+        <TopBar status={status} today={today} />
         <main
           ref={main}
           tabIndex={-1}

@@ -1,5 +1,6 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
+import type { TaskStatus } from '../../api/tasks.ts'
 import { dashboard, focusItem } from '../../test/dashboard.ts'
 import { day, item } from '../../test/days.ts'
 import { stubApi } from '../../test/projects.ts'
@@ -271,6 +272,72 @@ test("ticks off the tasks of today's plan", async () => {
   expect(await screen.findByText('2 of 2 tasks done')).toBeInTheDocument()
   expect(await screen.findByRole('checkbox', { name: 'Write CV' })).toBeChecked()
   expect(sent).toEqual({ status: 'DONE' })
+})
+
+test('saves every quick tick, one after another', async () => {
+  const done = new Set<number>()
+  const sent: string[] = []
+  let finishFirst: (() => void) | undefined
+  const tick = (id: number) => (body: unknown) => {
+    sent.push(`${id} ${(body as { status: string }).status}`)
+    done.add(id)
+    return Response.json(task({ id, status: 'DONE' }))
+  }
+  stubApi({
+    [DASHBOARD]: () =>
+      Response.json(dashboard({ plan: { planned: 2, completed: done.size, outcomesSet: 0, outcomesAchieved: 0 } })),
+    'GET /api/days/today': () =>
+      Response.json(
+        day({
+          tasks: [1, 2].map((id) =>
+            item({ taskId: id, title: `Task ${id}`, status: done.has(id) ? 'DONE' : 'TODO', completedOnDay: done.has(id) }),
+          ),
+        }),
+      ),
+    'PATCH /api/tasks/1/status': async (body) => {
+      await new Promise<void>((resolve) => (finishFirst = resolve))
+      return tick(1)(body)
+    },
+    'PATCH /api/tasks/2/status': tick(2),
+  })
+
+  render(<DashboardPage />)
+  fireEvent.click(await screen.findByRole('checkbox', { name: 'Task 1' }))
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Task 2' }))
+  // Both show at once, and the second waits for the first.
+  expect(screen.getByRole('checkbox', { name: 'Task 1' })).toBeChecked()
+  expect(screen.getByRole('checkbox', { name: 'Task 2' })).toBeChecked()
+  await waitFor(() => expect(finishFirst).toBeDefined())
+  expect(sent).toEqual([])
+  finishFirst!()
+
+  expect(await screen.findByText('2 of 2 tasks done')).toBeInTheDocument()
+  expect(sent).toEqual(['1 DONE', '2 DONE'])
+})
+
+test('gives a task its status back when a tick is undone', async () => {
+  let status: TaskStatus = 'BLOCKED'
+  const sent: unknown[] = []
+  stubApi({
+    [DASHBOARD]: () =>
+      Response.json(
+        dashboard({ plan: { planned: 1, completed: status === 'DONE' ? 1 : 0, outcomesSet: 0, outcomesAchieved: 0 } }),
+      ),
+    'GET /api/days/today': () => Response.json(day({ tasks: [item({ status, completedOnDay: status === 'DONE' })] })),
+    'PATCH /api/tasks/1/status': (body) => {
+      sent.push(body)
+      status = (body as { status: TaskStatus }).status
+      return Response.json(task({ status }))
+    },
+  })
+
+  render(<DashboardPage />)
+  fireEvent.click(await screen.findByRole('checkbox', { name: 'Write CV' }))
+  await screen.findByText('1 of 1 tasks done')
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Write CV' }))
+  await screen.findByText('0 of 1 tasks done')
+
+  expect(sent).toEqual([{ status: 'DONE' }, { status: 'BLOCKED' }])
 })
 
 test('says why a planned task could not be ticked off', async () => {

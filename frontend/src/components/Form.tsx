@@ -1,6 +1,6 @@
 import { useId } from 'react'
 import type { ApiError } from '../api/client.ts'
-import { BUTTON, INPUT, PRIMARY_BUTTON } from './styles.ts'
+import { BUTTON, CARD, INPUT, PRIMARY_BUTTON } from './styles.ts'
 
 interface PanelProps {
   title: string
@@ -15,7 +15,7 @@ interface PanelProps {
 
 export function FormPanel({ title, submitLabel, saving, failure, onSubmit, onCancel, children }: PanelProps) {
   return (
-    <form onSubmit={onSubmit} aria-label={title} className="space-y-3 rounded-2xl border border-line bg-surface p-5">
+    <form onSubmit={onSubmit} aria-label={title} className={`${CARD} space-y-3 p-5`}>
       <h3 className="font-semibold break-words">{title}</h3>
       {failure && (
         <p role="alert" className="text-sm text-danger">

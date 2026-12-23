@@ -208,3 +208,34 @@ test('a review begun before midnight is still saved to the day it was written fo
   expect(await screen.findByText('Review saved.')).toBeInTheDocument()
   expect(savedTo).toBe('2026-01-15')
 })
+
+test('says that the date has changed, and only reloads when asked', async () => {
+  let today = '2026-01-15'
+  stubApi({
+    'GET /api/days/today': () => Response.json(day({ date: today, today })),
+    'GET /api/focus?date=2026-01-15': () => Response.json({ date: '2026-01-15', items: [] }),
+    [OPEN]: () => Response.json([]),
+  })
+  const { rerender } = render(<DayPage serverToday="2026-01-15" />)
+  fireEvent.change(await screen.findByLabelText('Reflections'), { target: { value: 'About yesterday' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Edit plan' }))
+  fireEvent.change(screen.getByLabelText('Outcome 1'), { target: { value: 'Typed late' } })
+  expect(screen.queryByText(/The date has changed to/)).not.toBeInTheDocument()
+
+  today = '2026-01-16'
+  rerender(<DayPage serverToday="2026-01-16" />)
+
+  // While a plan is open there is nothing to click that could lose it.
+  expect(screen.getByText(/The date has changed to Fri,? 16 Jan 2026/)).toBeInTheDocument()
+  expect(screen.getByLabelText('Outcome 1')).toHaveValue('Typed late')
+  expect(screen.queryByRole('button', { name: 'Update this page' })).not.toBeInTheDocument()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Update this page' }))
+
+  expect(await screen.findByRole('heading', { name: /^Today, Fri,? 16 Jan 2026$/ })).toBeInTheDocument()
+  expect(screen.queryByText(/The date has changed to/)).not.toBeInTheDocument()
+  // The review keeps its text and its own date.
+  expect(screen.getByRole('form', { name: /^Review for Thu,? 15 Jan 2026$/ })).toBeInTheDocument()
+  expect(screen.getByLabelText('Reflections')).toHaveValue('About yesterday')
+})

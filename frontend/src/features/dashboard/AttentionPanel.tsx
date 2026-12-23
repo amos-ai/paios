@@ -41,7 +41,7 @@ export default function AttentionPanel({ attention, today, openTasks, openTasksF
       title="Needs attention"
       icon="M4 6h16v14H4zM4 10.5h16M8 3v4M16 3v4M8 14h.01M12 14h.01M16 14h.01"
       aside={
-        <a href="#tasks" onClick={toTop} aria-label="View all tasks" className="text-accent hover:underline">
+        <a href="#tasks" onClick={toTop} aria-label="View all tasks" className="inline-block py-0.5 text-accent hover:underline">
           View all <span aria-hidden="true">→</span>
         </a>
       }

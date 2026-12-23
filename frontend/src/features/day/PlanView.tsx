@@ -2,7 +2,8 @@ import type { Day, DayItem } from '../../api/days.ts'
 import Badge from '../../components/Badge.tsx'
 import { PRIORITY_LABELS, PRIORITY_TONES } from '../../components/priority.ts'
 import ProgressBar from '../../components/ProgressBar.tsx'
-import { BUTTON, CARD } from '../../components/styles.ts'
+import { CARD } from '../../components/styles.ts'
+import { TickBox, TickButton } from '../../components/Tick.tsx'
 import { formatDueDate, TASK_STATUS_LABELS, TASK_STATUS_TONES } from '../tasks/labels.ts'
 
 interface Props {
@@ -29,15 +30,13 @@ export default function PlanView({ day, busy, onAchieved, onToggle }: Props) {
           <ul className="mt-2">
             {day.outcomes.map((outcome) => (
               <li key={outcome.position}>
-                <label className="flex items-start gap-3 py-1">
-                  <input
-                    type="checkbox"
-                    className="mt-1 size-4 shrink-0"
+                <label className="flex items-start gap-3 py-1.5">
+                  <TickBox
                     checked={outcome.achieved}
                     disabled={busy || !day.reviewEditable}
                     onChange={(e) => onAchieved(outcome.position, e.target.checked)}
                   />
-                  <span className="min-w-0 break-words">{outcome.text}</span>
+                  <span className="min-w-0 pt-0.5 break-words">{outcome.text}</span>
                 </label>
               </li>
             ))}
@@ -65,7 +64,16 @@ export default function PlanView({ day, busy, onAchieved, onToggle }: Props) {
             </div>
             <ol className="divide-y divide-line border-t border-line">
               {day.tasks.map((item, index) => (
-                <li key={item.taskId ?? `removed-${index}`} className="flex flex-wrap items-start justify-between gap-3 px-5 py-4">
+                <li key={item.taskId ?? `removed-${index}`} className="flex items-start gap-4 px-5 py-4">
+                  {/* Only today: completing from another day would not count for that day. */}
+                  {isToday && !item.removed && (
+                    <TickButton
+                      done={item.status === 'DONE'}
+                      label={`${item.status === 'DONE' ? 'Reopen' : 'Complete'} ${item.title}`}
+                      disabled={busy}
+                      onClick={() => onToggle(item)}
+                    />
+                  )}
                   <div className="min-w-0 flex-1">
                     <h4 className="font-medium break-words">{item.title}</h4>
                     <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted">
@@ -86,18 +94,6 @@ export default function PlanView({ day, busy, onAchieved, onToggle }: Props) {
                       {item.completedOnDay && <Badge tone="green">Done on this day</Badge>}
                     </p>
                   </div>
-                  {/* Only today: completing from another day would not count for that day. */}
-                  {isToday && !item.removed && (
-                    <button
-                      type="button"
-                      className={BUTTON}
-                      disabled={busy}
-                      aria-label={`${item.status === 'DONE' ? 'Reopen' : 'Complete'} ${item.title}`}
-                      onClick={() => onToggle(item)}
-                    >
-                      {item.status === 'DONE' ? 'Reopen' : 'Complete'}
-                    </button>
-                  )}
                 </li>
               ))}
             </ol>

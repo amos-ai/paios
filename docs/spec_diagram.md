@@ -365,7 +365,7 @@ flowchart LR
         M4["M4 Focus policy,<br/>dashboard<br/>5-7 h<br/><b>built</b>"]
     end
     subgraph now["Awaiting review"]
-        M45["M4.5 Visual redesign<br/>not estimated<br/><b>all stages built</b>"]
+        M45["M4.5 Visual redesign<br/>not estimated<br/><b>stages 0-11 built</b>"]
     end
     subgraph next["Planned"]
         direction LR

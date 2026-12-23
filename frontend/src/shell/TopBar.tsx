@@ -1,12 +1,10 @@
 import type { BackendStatus } from '../hooks/useBackendStatus.ts'
 import { formatLongDay } from '../dates.ts'
-import { useToday } from '../hooks/useToday.ts'
 import { userInitials, userName } from '../user.ts'
 import SystemStatus from './SystemStatus.tsx'
 
 /** The date, the backend status and you. On a phone it shares the first line with the logo. */
-export default function TopBar({ status }: { status: BackendStatus }) {
-  const today = useToday()
+export default function TopBar({ status, today }: { status: BackendStatus; today?: string }) {
   const initials = userInitials()
 
   return (

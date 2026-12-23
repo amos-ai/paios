@@ -15,7 +15,7 @@ export function project(overrides: Partial<Project> = {}): Project {
   }
 }
 
-type Handler = (body: unknown) => Response
+type Handler = (body: unknown) => Response | Promise<Response>
 
 /** Replaces fetch with one reply per "METHOD /path". An unexpected request fails the call. */
 export function stubApi(routes: Record<string, Handler>) {

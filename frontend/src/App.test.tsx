@@ -133,6 +133,48 @@ test('checks the backend again when the dashboard is retried', async () => {
   expect(screen.queryByText('Systems offline')).not.toBeInTheDocument()
 })
 
+test.each(['#dashboard', '#projects', '#tasks', '#today', '#history'])(
+  'shows the backend and the date again after a retry on %s',
+  async (hash) => {
+    let up = false
+    stubApi(
+      Object.fromEntries(
+        Object.entries(routes).map(([key, reply]) => [
+          key,
+          () => (up ? reply() : new Response('{}', { status: 503 })),
+        ]),
+      ),
+    )
+    window.location.hash = hash
+
+    render(<App />)
+    await screen.findByText('Offline')
+    const retry = await screen.findByRole('button', { name: 'Try again' })
+    up = true
+    fireEvent.click(retry)
+
+    expect(await screen.findByText('Online')).toBeInTheDocument()
+    expect(await screen.findByText('Thursday, 15 Jan 2026')).toBeInTheDocument()
+  },
+)
+
+test('loads the dashboard again when the date has changed', async () => {
+  let today = '2026-01-15'
+  const fetch = stubApi({
+    ...routes,
+    'GET /api/dashboard': () => Response.json(dashboard({ today })),
+    'GET /api/days/today': () => Response.json({ ...emptyDay, date: today, today }),
+  })
+  render(<App />)
+  expect(await screen.findByText('15 Jan')).toBeInTheDocument()
+
+  today = '2026-01-16'
+  fireEvent.focus(window)
+
+  expect(await screen.findByText('16 Jan')).toBeInTheDocument()
+  expect(fetch.mock.calls.filter(([path]) => path === '/api/dashboard')).toHaveLength(2)
+})
+
 test("shows the server's date, and who you are only when that is set", async () => {
   stubApi(routes)
   vi.stubEnv('VITE_USER_NAME', '')

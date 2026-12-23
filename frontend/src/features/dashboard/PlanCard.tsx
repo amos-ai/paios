@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import type { Dashboard } from '../../api/dashboard.ts'
 import type { DayItem } from '../../api/days.ts'
+import { TickBox } from '../../components/Tick.tsx'
 import { toTop } from '../../scroll.ts'
 import Panel from './Panel.tsx'
 
@@ -12,7 +13,7 @@ interface Props {
   tasksFailed: boolean
   /** Why the last task could not be changed. */
   error: string | null
-  onToggle: (item: DayItem) => void
+  onToggle: (item: DayItem, checked: boolean) => void
 }
 
 export default function PlanCard({ plan, tasks, tasksFailed, error, onToggle }: Props) {
@@ -33,7 +34,7 @@ export default function PlanCard({ plan, tasks, tasksFailed, error, onToggle }: 
       )}
       {tasks && tasks.length > 0 && (
         // About two tasks show and a longer plan scrolls, so the card does not stretch the page.
-        <ul aria-label="Planned tasks" className="-m-1 max-h-[9.75rem] space-y-2 overflow-y-auto p-1">
+        <ul aria-label="Planned tasks" className="-m-1 max-h-[9.75rem] md:max-xl:max-h-[12.75rem] space-y-2 overflow-y-auto p-1">
           {tasks.map((item, index) => (
             <PlannedTask key={item.taskId ?? `removed-${index}`} item={item} onToggle={onToggle} />
           ))}
@@ -63,32 +64,19 @@ export default function PlanCard({ plan, tasks, tasksFailed, error, onToggle }: 
   )
 }
 
-function PlannedTask({ item, onToggle }: { item: DayItem; onToggle: (item: DayItem) => void }) {
+function PlannedTask({ item, onToggle }: { item: DayItem; onToggle: (item: DayItem, checked: boolean) => void }) {
   const id = useId()
   return (
     <li>
       <label className="flex min-h-17 items-center gap-4 rounded-2xl border border-line bg-raised/40 px-4 py-2.5">
-        <span className="relative flex size-7 shrink-0">
-          {/* Named by the title alone, so the project is not read as part of the name. */}
-          <input
-            type="checkbox"
-            aria-labelledby={`${id}-title`}
-            aria-describedby={item.projectName ? `${id}-project` : undefined}
-            className="peer size-7 appearance-none rounded-full border-2 border-control checked:border-success disabled:opacity-60"
-            checked={item.completedOnDay}
-            disabled={item.removed}
-            onChange={() => onToggle(item)}
-          />
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            className="pointer-events-none absolute inset-1 hidden size-5 fill-none stroke-success stroke-3 peer-checked:block"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M5 12.5l4.5 4.5L19 7.5" />
-          </svg>
-        </span>
+        {/* Named by the title alone, so the project is not read as part of the name. */}
+        <TickBox
+          aria-labelledby={`${id}-title`}
+          aria-describedby={item.projectName ? `${id}-project` : undefined}
+          checked={item.completedOnDay}
+          disabled={item.removed}
+          onChange={(e) => onToggle(item, e.target.checked)}
+        />
         <span className="min-w-0 flex-1">
           <span
             id={`${id}-title`}

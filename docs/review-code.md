@@ -2,6 +2,56 @@
 
 Newest review first.
 
+## Review 3: Stages 6 to 11
+
+- **Date:** 2026-12-23
+- **Scope:** the redesign from Stage 6 to Stage 11. Stage 11 was not committed at the time of review
+- **Plan reviewed against:** [jarvis.md](jarvis.md)
+
+### Verdict
+
+**No open findings.** Seven problems were found and fixed along the way. A second, independent review (`/code-review`) then found five more, all fixed on 2026-12-23. One of those could change a task's status without saying so.
+
+### Found and fixed
+
+1. **Late trading tasks were hidden** behind "Show" on the focus card (Stage 9). They now have visible counts, and appear in "Needs attention" with a label.
+2. **"Nothing overdue or due today" could be untrue** when a trading task or a blocked task was late (Stages 9 and 10).
+3. **A raw colour** was used for the date on the focus card (Stage 9). It is now the token `pill`.
+4. **The greeting crowded the command input** with a name in it (Stage 9). It now fits on one line on desktop.
+5. **One long list stretched all three cards** (Stage 10). Lists now scroll inside their card.
+6. **Text was cut off at 768 px:** the command input and the task filters (Stage 11).
+7. **Forms looked different from the other cards** (Stage 11).
+
+### Found by the independent review, and fixed
+
+8. **A quick second tick on the dashboard was lost** while the first was being saved. Ticks now show at once and are saved one after another.
+9. **After midnight the dashboard stayed on yesterday** while the top bar showed the new date. It now loads again. Planning only says that the date has changed and offers a button, because reloading could take away an unsaved plan.
+10. **The date stayed missing after "Try again".** Every "Try again" now reads the date again.
+11. **"Offline" stayed after a retry** on every page except the dashboard. Every "Try again" now checks the backend.
+12. **Unticking a task always made it "To do",** even if it had been blocked or in progress. It now gets its earlier status back. The server does not store that status, so this works until the page is left.
+
+### Checks run
+
+| Check | Result |
+|---|---|
+| Frontend tests, build, type check and lint | 106 tests passed, all clean |
+| Backend tests | All passed |
+| All five pages from 375 to 1920 px, with normal and very long content | No sideways scrolling, no page errors |
+| Text contrast at the same widths, forms open, measured from the pixels behind the text | Lowest 5:1 (target 4.5:1) |
+| Keyboard, all five pages | Every control reached, visibly outlined and not covered |
+| Reduced motion | Nothing moves |
+| Create, plan, tick, reopen, review and delete, with a real backend on `paios_test` | All worked |
+| Backend stopped | Every page says so |
+
+### Limits of this review
+
+- The fixes for findings 8 to 12 were tested, but not reviewed independently.
+- "Reopen" on the Tasks page still means "To do". The status list beside it offers the others.
+- Only Chromium was used. Safari, Firefox and a real phone were not checked.
+- Every control was reached by keyboard, but only the dashboard tick was operated with it.
+
+---
+
 ## Review 2: Stages 3 to 5
 
 - **Date:** 2026-12-23

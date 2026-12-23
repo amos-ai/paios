@@ -19,7 +19,7 @@ export default function TaskFilters({ filters, projects, onChange }: Props) {
   })
 
   return (
-    <fieldset className={`${CARD} grid grid-cols-2 gap-3 p-4 sm:grid-cols-4`}>
+    <fieldset className={`${CARD} grid grid-cols-2 gap-3 p-4 lg:grid-cols-4`}>
       <legend className="sr-only">Filter and sort tasks</legend>
       <Field label="Project">
         {(control) => (
