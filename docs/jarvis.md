@@ -16,8 +16,8 @@ The design decisions and stages for turning the PAIOS frontend into a personal c
 | 5 | Command bar, and the layout from the reference image | Done |
 | 6 | Remaining pages, accessibility, documentation | Done |
 | 7 | Match the reference: frame | Done |
-| 8 | Match the reference: orb and its states | Built, awaiting review |
-| 9 | Match the reference: hero and focus card | Planned |
+| 8 | Match the reference: orb and its states | Done |
+| 9 | Match the reference: hero and focus card | Built, awaiting review |
 | 10 | Match the reference: three cards and bottom bar | Planned |
 | 11 | Match the reference: other widths, pages, final check | Planned |
 
@@ -77,14 +77,14 @@ The design decisions and stages for turning the PAIOS frontend into a personal c
 | WebGL | A large library or hand-written shaders for one decoration |
 
 - Only `transform` and `opacity` are animated, and motion stops when the system asks for reduced motion.
-- The orb is decoration and hidden from screen readers. The state is always written as text beside it.
+- The orb is decoration and hidden from screen readers. Connecting and offline are written as text beside it; online is written in the top bar.
 - **It is drawn in the pixel coordinates of the reference image,** so any point can be compared with it directly. Its box is only as large as the sphere; the trails and the light reach outside it.
 - **A beam joins the orb to the platform,** so the orb looks projected from it.
 - **The two orbits move against each other,** using two named animations. A separate direction class was overwritten by the animation's own setting.
 
 ### Assistant status
 - It shows only what is true: checking, online or unreachable, from the existing health check. Beside it: "AI briefing: not available yet".
-- **The panel has its own wording** instead of reusing `SystemStatus`: "Connecting…", "Systems offline", or a greeting with "PAIOS is connected to its backend." That line stays true when the dashboard itself fails to load. The header already announces the change, and a second copy would make screen readers say it twice.
+- **The panel has its own wording** instead of reusing `SystemStatus`: "Connecting…", "Systems offline", or a greeting with "What should we focus on today?" A question stays true when the dashboard itself fails to load. The header already announces the change, and a second copy would make screen readers say it twice.
 - **The panel sits outside `DashboardPage`,** so it still shows the state when the dashboard cannot load.
 - **The orb can look idle, listening, thinking or responding, but the app only uses idle.** The others are ready for M5. While developing, `#orb` shows all of them; that page is not part of the built app.
 - The health check runs on load and again when the window regains focus, so it does not go stale in an open tab. "Try again" on the dashboard also repeats it.
@@ -99,9 +99,9 @@ The dashboard follows a reference design: large orb, greeting, focus card at the
 
 | In the image | In PAIOS |
 |---|---|
-| "Good evening" followed by a name | Greeting without a name. No name is stored, and none belongs in the repository |
+| "Good evening" followed by a name | The name comes from `frontend/.env.local`, which Git ignores. Without it, the greeting has no name |
 | "I'm here", "Ask PAIOS anything", microphone | No assistant exists yet: a disabled command bar, no microphone |
-| Focus listed by area, with trading fourth | The server's three task picks with their reasons. Trading has its own card |
+| Focus listed by area, with trading fourth | The server's three task picks with their reasons. Trading is a row without a number |
 | Upcoming events | Overdue, due and blocked tasks on a timeline |
 | "2 of 4 priorities on track" | A ring of open tasks by area, from real counts |
 | Notifications, profile picture, Settings, Analytics | Left out |
@@ -202,12 +202,22 @@ The first version followed the reference loosely. These stages make it the speci
 - **Tests:** one new test for the date and the badge. Existing ones follow the new wording.
 - **Result:** the sidebar, date, badge and columns are within 4 px of the reference. Card heights follow in stages 9 and 10.
 
-**Stage 8, orb (built, awaiting review)**
+**Stage 8, orb (done)**
 - **Objective:** the reference's glass sphere, trails, stars and rippled platform, as a live drawing with four states.
 - **Files:** `features/assistant/{Orb,OrbStates,AssistantPanel}.tsx`, `components/Logo.tsx`, `index.css`, `App.tsx`, `shell/AppShell.tsx`.
 - **SVG was enough,** so the canvas alternative was not needed. Soft light comes from gradients and wide faint lines instead of blur filters, which would be redrawn on every frame.
 - **Tests:** one per state, and two showing that nothing moves without a backend.
 - **Result:** 60 frames a second in Chromium with sample data. Still with reduced motion on and when offline.
+
+**Stage 9, hero and focus card (built, awaiting review)**
+- **Objective:** the reference's greeting, command input and compact focus rows, with the server's real picks.
+- **Files:** `features/assistant/{AssistantPanel,CommandBar}.tsx`, `features/dashboard/{FocusPanel,DashboardPage,Panel}.tsx`, `reasons.ts`. `TradingPanel.tsx` is gone.
+- **Each row shows one short line,** and "Why?" opens the full reason and the project. The order, the rules and the reasons are still the server's.
+- **Trading is a row in the card but outside the numbered list,** because the rules never recommend it. "Show" opens its open tasks.
+- **"M4" in the image became the day the picks are for,** which also puts the date on phones.
+- **Left out of the greeting:** "I'm here", because no assistant exists yet. The input is disabled and says "coming later".
+- **Tests:** one new test for the name. Others follow the new heading and short lines, and still check the full reasons.
+- **Result:** at 1536 by 1024 with sample data the page is 2 px taller than the reference. A note about inactive projects makes the card 23 px taller than in the image.
 
 ## Checks
 

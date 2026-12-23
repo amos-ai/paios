@@ -1,9 +1,9 @@
 import type { Dashboard, FocusItem } from '../../api/dashboard.ts'
-import Badge from '../../components/Badge.tsx'
-import { BUTTON, CARD } from '../../components/styles.ts'
-import { formatDay } from '../../dates.ts'
+import type { Task } from '../../api/tasks.ts'
+import { CARD } from '../../components/styles.ts'
+import { formatDueDate } from '../tasks/labels.ts'
 import { PanelIcon } from './Panel.tsx'
-import { reason } from './reasons.ts'
+import { reason, shortReason } from './reasons.ts'
 
 interface Props {
   data: Dashboard
@@ -20,18 +20,24 @@ export default function FocusPanel({ data, busy, error, onAdd }: Props) {
   const inactive = data.notConsidered.inactiveProjectTasks
 
   return (
-    <section aria-labelledby="focus-heading" className={`${CARD} min-w-0 space-y-4 p-5`}>
-      <h2 id="focus-heading" className="flex items-center gap-3 text-lg font-semibold">
-        <PanelIcon path="M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M12 12l8-8M16 4v4h4" />
-        Focus for {formatDay(data.today)}
-      </h2>
+    <section aria-labelledby="focus-heading" className={`${CARD} min-w-0 p-5 xl:min-h-[23.2rem]`}>
+      <div className="flex items-center justify-between gap-3 border-b border-line/60 pb-3.5">
+        <h2 id="focus-heading" className="flex items-center gap-3 text-lg font-medium">
+          <PanelIcon path="M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M12 12l8-8M16 4v4h4" />
+          Your Focus
+        </h2>
+        {/* The day the picks were made for, by the server's clock */}
+        <time dateTime={data.today} className="rounded-full bg-[#4a2bb5] px-3 py-0.5 text-sm">
+          {formatDueDate(data.today).replace(/ \d{4}$/, '')}
+        </time>
+      </div>
       {error && (
-        <p role="alert" className="text-sm text-danger">
+        <p role="alert" className="mt-3 text-sm text-danger">
           {error}
         </p>
       )}
       {data.focus.length === 0 ? (
-        <p className="text-muted">
+        <p className="py-4 text-muted">
           {open === 0 ? (
             <>
               No open tasks.{' '}
@@ -44,39 +50,46 @@ export default function FocusPanel({ data, busy, error, onAdd }: Props) {
           )}
         </p>
       ) : (
-        <ol aria-label="Recommended tasks" className="space-y-2">
+        <ol aria-label="Recommended tasks">
           {data.focus.map((item) => (
-            <li key={item.task.id} className="flex gap-3 rounded-xl border-l-4 border-line bg-canvas/40 p-3 first:border-accent first:bg-accent/10">
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-raised">{item.slot}</span>
+            <Row key={item.task.id} mark={item.slot} first={item.slot === 1}>
               <div className="min-w-0 flex-1">
-                <h3 className="font-semibold break-words">{item.task.title}</h3>
-                <p className="text-sm break-words text-muted">{item.task.projectName}</p>
-                <p className="mt-1 text-sm">{reason(item, true)}</p>
-                {item.inPlan ? (
-                  <p className="mt-2">
-                    <Badge tone="green">In today's plan</Badge>
-                  </p>
-                ) : (
-                  <button
-                    type="button"
-                    className={`${BUTTON} mt-2`}
-                    disabled={busy}
-                    aria-label={`Add ${item.task.title} to today's plan`}
-                    onClick={() => onAdd(item)}
-                  >
-                    Add to today's plan
-                  </button>
-                )}
+                <h3 className="pr-9 font-medium break-words">{item.task.title}</h3>
+                <details className="text-sm text-muted">
+                  <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+                    {shortReason(item)} <span className="underline underline-offset-2">Why?</span>
+                  </summary>
+                  <p className="mt-1 break-words text-ink">{reason(item, true)}</p>
+                  <p className="mt-1 break-words">Project: {item.task.projectName}</p>
+                </details>
               </div>
-            </li>
+              {item.inPlan ? (
+                <span title="In today's plan" className="absolute -top-1 right-0 flex size-7 items-center justify-center text-success">
+                  <Symbol path="M5 12.5l4.5 4.5L19 7.5" />
+                  <span className="sr-only">In today's plan</span>
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  title="Add to today's plan"
+                  className="absolute -top-1 right-0 flex size-7 items-center justify-center rounded-full border border-control hover:border-accent hover:bg-raised disabled:opacity-50"
+                  disabled={busy}
+                  aria-label={`Add ${item.task.title} to today's plan`}
+                  onClick={() => onAdd(item)}
+                >
+                  <Symbol path="M12 6v12M6 12h12" />
+                </button>
+              )}
+            </Row>
           ))}
         </ol>
       )}
+      <Trading tasks={data.attention.trading} />
       {data.focus.length > 0 && data.focus.length < 3 && (
-        <p className="text-sm text-muted">No other task is eligible.</p>
+        <p className="mt-3 text-xs text-muted">No other task is eligible.</p>
       )}
       {inactive > 0 && (
-        <p className="text-sm text-muted">
+        <p className="mt-3 text-xs text-muted">
           {inactive === 1 ? '1 open task is' : `${inactive} open tasks are`} not recommended because the project is not
           active.{' '}
           <a className="underline" href="#projects">
@@ -85,5 +98,71 @@ export default function FocusPanel({ data, busy, error, onAdd }: Props) {
         </p>
       )}
     </section>
+  )
+}
+
+/** Commitments only: trading never competes for focus, so it has no number and is outside the list. */
+function Trading({ tasks }: { tasks: Task[] }) {
+  return (
+    <Row as="div" mark={<Symbol path="M4 17l6-6 4 4 6-8M15 7h5v5" />}>
+      <div className="min-w-0 flex-1">
+        <h3 className="font-medium">Trading</h3>
+        {tasks.length === 0 ? (
+          <p className="text-sm text-muted">No open trading tasks.</p>
+        ) : (
+          <details className="text-sm text-muted">
+            <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+              {tasks.length} open {tasks.length === 1 ? 'commitment' : 'commitments'}{' '}
+              <span className="underline underline-offset-2">Show</span>
+            </summary>
+            <ul aria-label="Open trading tasks" className="mt-1 space-y-1 text-ink">
+              {tasks.map((task) => (
+                <li key={task.id} className="break-words">
+                  {task.title}
+                  {task.dueDate && <span className="text-muted"> · due {formatDueDate(task.dueDate)}</span>}
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+      </div>
+    </Row>
+  )
+}
+
+interface RowProps {
+  as?: 'li' | 'div'
+  mark: React.ReactNode
+  /** The server's first pick has a lit bar. Its number says the same without colour. */
+  first?: boolean
+  children: React.ReactNode
+}
+
+function Row({ as: Tag = 'li', mark, first = false, children }: RowProps) {
+  return (
+    <Tag className="relative mt-2.5 flex min-h-[3.3rem] items-start gap-3 pl-4">
+      <span
+        aria-hidden="true"
+        className={`absolute inset-y-0 left-0 w-1 rounded-full ${first ? 'bg-accent shadow-[0_0_10px_var(--color-accent)]' : 'bg-line'}`}
+      />
+      <span className="mt-1 flex size-8 shrink-0 items-center justify-center rounded-full bg-raised/70 text-lg text-title">
+        {mark}
+      </span>
+      {children}
+    </Tag>
+  )
+}
+
+function Symbol({ path }: { path: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      className="size-4 fill-none stroke-current stroke-2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d={path} />
+    </svg>
   )
 }

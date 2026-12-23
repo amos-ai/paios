@@ -52,7 +52,7 @@ test('starts on the dashboard and switches between the pages', async () => {
   stubApi(routes)
 
   render(<App />)
-  expect(await screen.findByRole('heading', { name: /^Focus for Thu,? 15 Jan 2026$/ })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'Your Focus' })).toBeInTheDocument()
 
   fireEvent.click(screen.getByRole('link', { name: 'Planning' }))
   expect(await screen.findByRole('heading', { name: /^Today, Thu,? 15 Jan 2026$/ })).toBeInTheDocument()

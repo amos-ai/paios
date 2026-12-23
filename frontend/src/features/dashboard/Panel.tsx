@@ -30,7 +30,7 @@ export function PanelIcon({ path }: { path: string }) {
     <svg
       aria-hidden="true"
       viewBox="0 0 24 24"
-      className="size-5 shrink-0 fill-none stroke-accent stroke-[1.5]"
+      className="size-6 shrink-0 fill-none stroke-title stroke-[1.5]"
       strokeLinecap="round"
       strokeLinejoin="round"
     >

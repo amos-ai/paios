@@ -1,10 +1,14 @@
 import { act, render, screen } from '@testing-library/react'
-import { afterEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { BackendStatus } from '../../hooks/useBackendStatus.ts'
 import AssistantPanel from './AssistantPanel.tsx'
 import { greeting } from './greeting.ts'
 
-afterEach(() => vi.useRealTimers())
+beforeEach(() => vi.stubEnv('VITE_USER_NAME', ''))
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllEnvs()
+})
 
 test.each<[BackendStatus, RegExp]>([
   ['checking', /Connecting…/],
@@ -46,4 +50,11 @@ test('keeps the greeting right in a tab that stays open', () => {
   act(() => vi.advanceTimersByTime(60_000))
 
   expect(screen.getByText('Good afternoon')).toBeInTheDocument()
+})
+
+test('greets by name only when one is set', () => {
+  vi.stubEnv('VITE_USER_NAME', 'Sam')
+  render(<AssistantPanel status="online" />)
+
+  expect(screen.getByText(/^Good (morning|afternoon|evening), Sam$/)).toBeInTheDocument()
 })

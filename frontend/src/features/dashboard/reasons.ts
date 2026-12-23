@@ -9,10 +9,18 @@ const LEADS: Record<SlotRule, (area: string) => string> = {
   FILL: (area) => `Next by area order, ${area}`,
 }
 
+const days = (count: number) => `${count} ${count === 1 ? 'day' : 'days'}`
+
+/** What fits on one line: why the task is urgent today, or its area. */
+export function shortReason({ facts }: FocusItem) {
+  if (facts.daysOverdue > 0) return `Overdue by ${days(facts.daysOverdue)}.`
+  return facts.dueOnDate ? 'Due today.' : `${CATEGORY_LABELS[facts.area]}.`
+}
+
 /** Puts the facts the server sent into one sentence. isToday says which day they were judged on. */
 export function reason({ slotRule, task, facts }: FocusItem, isToday: boolean) {
   const details = [
-    facts.daysOverdue > 0 && `overdue by ${facts.daysOverdue} ${facts.daysOverdue === 1 ? 'day' : 'days'}`,
+    facts.daysOverdue > 0 && `overdue by ${days(facts.daysOverdue)}`,
     facts.dueOnDate && (isToday ? 'due today' : 'due that day'),
     facts.projectPriority === 'HIGH' && 'high-priority project',
     `${task.priority.toLowerCase()} priority task`,

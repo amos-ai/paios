@@ -9,7 +9,6 @@ import AreaPanel from './AreaPanel.tsx'
 import AttentionPanel from './AttentionPanel.tsx'
 import FocusPanel from './FocusPanel.tsx'
 import PlanCard from './PlanCard.tsx'
-import TradingPanel from './TradingPanel.tsx'
 
 interface Props {
   /** Also called on "Try again", so the backend status outside this page is checked too. */
@@ -71,9 +70,8 @@ export default function DashboardPage({ onRetry }: Props) {
           onToggle={toggle}
         />
         <AttentionPanel attention={data.attention} />
-        <div className="min-w-0 space-y-5 md:max-xl:col-span-2">
+        <div className="grid min-w-0 md:max-xl:col-span-2">
           <AreaPanel areas={data.areas} />
-          <TradingPanel tasks={data.attention.trading} />
         </div>
       </div>
     </>

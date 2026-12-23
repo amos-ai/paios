@@ -39,6 +39,8 @@ test('shows each recommendation with its reason', async () => {
     'Top Software Engineering task: due today, high-priority project, high priority task, already in progress.',
   )
   expect(rows[0]).toHaveTextContent("In today's plan")
+  expect(rows[0]).toHaveTextContent('Due today. Why?')
+  expect(rows[1]).toHaveTextContent('Overdue by 2 days. Why?')
   expect(rows[1]).toHaveTextContent('Urgent RestOS task: overdue by 2 days, low priority task.')
   expect(screen.getByText('No other task is eligible.')).toBeInTheDocument()
 })
