@@ -1,9 +1,9 @@
 # PAIOS: MVP Technical Specification
 
 ## Context
-PAIOS is a single-user productivity app that tracks projects and tasks, supports daily planning and reviews, and will produce an AI daily briefing that respects a fixed priority hierarchy. M0 to M4 are built, and M4.5, a visual redesign, is in progress. The order of milestones changed after M2: daily planning and reviews became M3.
+PAIOS is a single-user productivity app that tracks projects and tasks, supports daily planning and reviews, and will produce an AI daily briefing that respects a fixed priority hierarchy. M0 to M4 are built, and so is M4.5, a visual redesign that awaits its final review. The order of milestones changed after M2: daily planning and reviews became M3.
 
-**Current state:** M0 to M4 are merged into `main`. M4.5 is on `m4.5-development-visual`: stages 0 to 5 are built and reviewed, stage 6 (the remaining pages and documentation) is next. The project runs on Java 25 with the Maven 3.10.2 wrapper, Node 24 and PostgreSQL 18, which runs locally with a `paios` database for the app and `paios_test` for tests (`scripts/setup-db.sh` creates both). `psql` is not on the PATH, so the setup script finds PostgreSQL's own copy. Docker is not used.
+**Current state:** M0 to M4 are merged into `main`. M4.5 is on `m4.5-development-visual`: all stages are built, and stage 6 (the remaining pages and documentation) awaits review. The project runs on Java 25 with the Maven 3.10.2 wrapper, Node 24 and PostgreSQL 18, which runs locally with a `paios` database for the app and `paios_test` for tests (`scripts/setup-db.sh` creates both). `psql` is not on the PATH, so the setup script finds PostgreSQL's own copy. Docker is not used.
 
 ## 1. Requirements analysis
 
@@ -239,8 +239,8 @@ Tests are written inside each milestone: JUnit and Mockito for services and poli
 **Total milestone effort: 26-35 focused hours for M0 to M6**, as estimated in section 8. It includes review, not only development. The first plan assumed two days (18-22 hours); daily planning and reviews was added after M2, so the two-day target no longer applies.
 
 - **Built:** M0 to M4 (19-26 of the estimated hours).
-- **In progress:** M4.5, with only stage 6 left (not in the estimate).
-- **Remaining after it:** M5 and M6 (7-9 of the estimated hours).
+- **Awaiting review:** M4.5 (not in the estimate).
+- **Remaining:** M5 and M6 (7-9 of the estimated hours).
 - **Not in scope:** deployment, authentication, broad frontend coverage.
 - **Cut first:** briefing history screen, filters, frontend tests beyond the main pages.
 

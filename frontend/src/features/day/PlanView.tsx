@@ -1,7 +1,8 @@
 import type { Day, DayItem } from '../../api/days.ts'
 import Badge from '../../components/Badge.tsx'
 import { PRIORITY_LABELS, PRIORITY_TONES } from '../../components/priority.ts'
-import { BUTTON, LIST } from '../../components/styles.ts'
+import ProgressBar from '../../components/ProgressBar.tsx'
+import { BUTTON, CARD } from '../../components/styles.ts'
 import { formatDueDate, TASK_STATUS_LABELS, TASK_STATUS_TONES } from '../tasks/labels.ts'
 
 interface Props {
@@ -18,25 +19,25 @@ export default function PlanView({ day, busy, onAchieved, onToggle }: Props) {
 
   return (
     <div className="space-y-4">
-      <section aria-labelledby="outcomes-heading">
+      <section aria-labelledby="outcomes-heading" className={`${CARD} p-5`}>
         <h3 id="outcomes-heading" className="font-semibold">
           Outcomes
         </h3>
         {day.outcomes.length === 0 ? (
-          <p className="text-muted">No outcomes set.</p>
+          <p className="mt-2 text-muted">No outcomes set.</p>
         ) : (
-          <ul className="mt-2 space-y-1">
+          <ul className="mt-2">
             {day.outcomes.map((outcome) => (
               <li key={outcome.position}>
-                <label className="flex items-start gap-2">
+                <label className="flex items-start gap-3 py-1">
                   <input
                     type="checkbox"
-                    className="mt-1.5"
+                    className="mt-1 size-4 shrink-0"
                     checked={outcome.achieved}
                     disabled={busy || !day.reviewEditable}
                     onChange={(e) => onAchieved(outcome.position, e.target.checked)}
                   />
-                  <span className="break-words">{outcome.text}</span>
+                  <span className="min-w-0 break-words">{outcome.text}</span>
                 </label>
               </li>
             ))}
@@ -44,26 +45,29 @@ export default function PlanView({ day, busy, onAchieved, onToggle }: Props) {
         )}
       </section>
 
-      <section aria-labelledby="planned-heading">
-        <h3 id="planned-heading" className="font-semibold">
+      <section aria-labelledby="planned-heading" className={CARD}>
+        <h3 id="planned-heading" className="px-5 pt-5 font-semibold">
           Planned tasks
         </h3>
         {day.planned === 0 ? (
-          <p className="text-muted">
+          <p className="mt-2 px-5 pb-5 text-muted">
             No tasks planned.
             {day.planEditable && day.outcomes.length > 0 && ' To add tasks from your task list, click "Edit plan".'}
           </p>
         ) : (
           <>
-            <p className="text-sm text-muted">
-              {day.completed} of {day.planned} done
-              {day.date < day.today && unfinished > 0 && `, ${unfinished} unfinished`}
-            </p>
-            <ol className={`${LIST} mt-2`}>
+            <div className="px-5 pt-1 pb-4">
+              <p className="text-sm text-muted">
+                {day.completed} of {day.planned} done
+                {day.date < day.today && unfinished > 0 && `, ${unfinished} unfinished`}
+              </p>
+              <ProgressBar done={day.completed} total={day.planned} />
+            </div>
+            <ol className="divide-y divide-line border-t border-line">
               {day.tasks.map((item, index) => (
-                <li key={item.taskId ?? `removed-${index}`} className="flex flex-wrap items-start justify-between gap-3 p-3">
+                <li key={item.taskId ?? `removed-${index}`} className="flex flex-wrap items-start justify-between gap-3 px-5 py-4">
                   <div className="min-w-0 flex-1">
-                    <h4 className="break-words">{item.title}</h4>
+                    <h4 className="font-medium break-words">{item.title}</h4>
                     <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted">
                       {item.projectName && (
                         <span className="break-all">

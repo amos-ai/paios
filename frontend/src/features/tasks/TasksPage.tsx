@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { deleteTask, setTaskStatus, type Task, type TaskStatus } from '../../api/tasks.ts'
 import LoadError from '../../components/LoadError.tsx'
-import { PRIMARY_BUTTON } from '../../components/styles.ts'
+import { MESSAGE, PRIMARY_BUTTON, TITLE } from '../../components/styles.ts'
 import { DEFAULT_FILTERS } from './filters.ts'
 import TaskFilters from './TaskFilters.tsx'
 import TaskForm from './TaskForm.tsx'
@@ -53,7 +53,7 @@ export default function TasksPage() {
   return (
     <section aria-labelledby="tasks-heading" className="space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <h2 id="tasks-heading" className="text-xl font-semibold">
+        <h2 id="tasks-heading" className={TITLE}>
           Tasks
         </h2>
         <button type="button" className={PRIMARY_BUTTON} disabled={!hasOpenProject} onClick={() => setEditing('new')}>
@@ -62,7 +62,7 @@ export default function TasksPage() {
       </div>
 
       {projects && !hasOpenProject && (
-        <p className="text-muted">
+        <p className={MESSAGE}>
           Every task belongs to a project.{' '}
           <a href="#projects" className="underline">
             Create a project first
@@ -93,6 +93,7 @@ export default function TasksPage() {
 
       {loadError ? (
         <LoadError
+          boxed
           what="tasks"
           error={loadError}
           onRetry={() => {
@@ -101,9 +102,9 @@ export default function TasksPage() {
           }}
         />
       ) : !tasks ? (
-        <p className="text-muted">Loading tasks…</p>
+        <p className={MESSAGE}>Loading tasks…</p>
       ) : tasks.length === 0 ? (
-        <p className="text-muted">No tasks match.</p>
+        <p className={MESSAGE}>No tasks match.</p>
       ) : (
         <>
           <p className="text-sm text-muted">

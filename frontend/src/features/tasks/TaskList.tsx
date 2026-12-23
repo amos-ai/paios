@@ -36,7 +36,7 @@ export default function TaskList({ tasks, busyId, onStatus, onEdit, onDelete }: 
           {task.description && (
             <p className="mt-2 text-sm break-words whitespace-pre-line text-ink">{task.description}</p>
           )}
-          <div className="mt-3 flex flex-wrap gap-2">
+          <div className="mt-3 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
             <button
               type="button"
               className={BUTTON}

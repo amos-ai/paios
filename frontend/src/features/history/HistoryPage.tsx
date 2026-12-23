@@ -3,7 +3,7 @@ import { getHistory, getToday, type DaySummary } from '../../api/days.ts'
 import Badge from '../../components/Badge.tsx'
 import LoadError from '../../components/LoadError.tsx'
 import ProgressBar from '../../components/ProgressBar.tsx'
-import { CARD, INPUT, LIST } from '../../components/styles.ts'
+import { CARD, INPUT, LIST, MESSAGE, TITLE } from '../../components/styles.ts'
 import { addDays, formatDay } from '../../dates.ts'
 import { useLoad } from '../../hooks/useLoad.ts'
 import { formatRate, lastDays } from './summary.ts'
@@ -22,7 +22,7 @@ export default function HistoryPage() {
   return (
     <section aria-labelledby="history-heading" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="history-heading" className="text-xl font-semibold">
+        <h2 id="history-heading" className={TITLE}>
           History
         </h2>
         <label className="flex items-center gap-2 text-sm">
@@ -37,17 +37,15 @@ export default function HistoryPage() {
         </label>
       </div>
 
-      {error && (
-        <LoadError what="the history" error={error} onRetry={reload} />
-      )}
-      {!error && !data && <p className="text-muted">Loading the history…</p>}
+      {error && <LoadError boxed what="the history" error={error} onRetry={reload} />}
+      {!error && !data && <p className={MESSAGE}>Loading the history…</p>}
       {data && <Days today={data.today} days={data.days} />}
     </section>
   )
 }
 
 function Days({ today, days }: { today: string; days: DaySummary[] }) {
-  if (days.length === 0) return <p className="text-muted">Nothing planned or reviewed in this period.</p>
+  if (days.length === 0) return <p className={MESSAGE}>Nothing planned or reviewed in this period.</p>
 
   return (
     <>
@@ -55,7 +53,7 @@ function Days({ today, days }: { today: string; days: DaySummary[] }) {
         {[7, 30].map((length) => {
           const period = lastDays(days, today, length)
           return (
-            <div key={length} className={`${CARD} p-3`}>
+            <div key={length} className={`${CARD} p-4`}>
               <dt className="text-sm text-muted">Last {length} days</dt>
               <dd>
                 <span className="block text-2xl font-semibold">{formatRate(period)}</span>
@@ -68,7 +66,7 @@ function Days({ today, days }: { today: string; days: DaySummary[] }) {
             </div>
           )
         })}
-        <div className={`${CARD} p-3`}>
+        <div className={`${CARD} p-4`}>
           <dt className="text-sm text-muted">Days reviewed</dt>
           <dd className="text-2xl font-semibold">{days.filter((day) => day.reviewed).length}</dd>
         </div>
@@ -77,12 +75,12 @@ function Days({ today, days }: { today: string; days: DaySummary[] }) {
 
       <ul aria-label="Days" className={LIST}>
         {days.map((day) => (
-          <li key={day.date} className="p-3">
+          <li key={day.date} className="p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <a className="underline" href={`#day/${day.date}`}>
+              <a className="font-medium underline decoration-muted underline-offset-4 hover:decoration-accent" href={`#day/${day.date}`}>
                 {formatDay(day.date)}
               </a>
-              <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
+              <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
                 <span>
                   {day.planned === 0 ? 'No tasks planned' : `${day.completed} of ${day.planned} tasks`}
                 </span>

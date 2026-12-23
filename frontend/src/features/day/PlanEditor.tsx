@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { getToday, savePlan, type Day } from '../../api/days.ts'
 import { listTasks, type Task } from '../../api/tasks.ts'
 import { Field, FormPanel } from '../../components/Form.tsx'
-import { BUTTON } from '../../components/styles.ts'
+import { BUTTON, INNER_LIST } from '../../components/styles.ts'
 import { formatDay } from '../../dates.ts'
 import { useSave } from '../../hooks/useSave.ts'
 import { mergeDraft, toPlanEntry, type PlanEntry } from './plan.ts'
@@ -111,10 +111,10 @@ export default function PlanEditor({ day, initial, onSaved, onCancel }: Props) {
       {entries.length === 0 ? (
         <p className="text-sm text-muted">No tasks chosen yet.</p>
       ) : (
-        <ol aria-label="Chosen tasks" className="divide-y divide-line rounded-xl border border-line bg-canvas">
+        <ol aria-label="Chosen tasks" className={INNER_LIST}>
           {entries.map((entry, index) => (
-            <li key={entry.taskId} className="flex flex-wrap items-center justify-between gap-2 p-2">
-              <div className="min-w-0 flex-1">
+            <li key={entry.taskId} className="flex flex-wrap items-center justify-between gap-2 p-3">
+              <div className="min-w-0 flex-1 max-sm:basis-full">
                 <p className="break-words">{entry.title}</p>
                 <p className="text-sm break-all text-muted">{entry.projectName}</p>
               </div>

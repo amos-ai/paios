@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import { dashboard, focusItem } from '../../test/dashboard.ts'
-import { day } from '../../test/days.ts'
+import { day, item } from '../../test/days.ts'
 import { stubApi } from '../../test/projects.ts'
 import { task } from '../../test/tasks.ts'
 import DashboardPage from './DashboardPage.tsx'
@@ -57,7 +57,8 @@ test('adds a recommendation to today only when asked', async () => {
 
   render(<DashboardPage />)
   const button = await screen.findByRole('button', { name: "Add Write CV to today's plan" })
-  expect(fetch).toHaveBeenCalledTimes(1)
+  // The dashboard and the day, once each. Nothing is written before the click.
+  expect(fetch.mock.calls.map(([path]) => path)).toEqual(['/api/dashboard', '/api/days/today'])
   fireEvent.click(button)
 
   expect(await screen.findByText("In today's plan")).toBeInTheDocument()
@@ -122,7 +123,60 @@ test("shows how far today's plan is", async () => {
   render(<DashboardPage />)
 
   const plan = within(await screen.findByRole('region', { name: "Today's plan" }))
-  expect(plan.getByText('1 of 4 tasks done.')).toBeInTheDocument()
+  expect(plan.getByText('1 of 4 tasks done')).toBeInTheDocument()
+  // The day did not load here: the counts still work.
+  expect(await plan.findByText(/task list is not available/)).toBeInTheDocument()
   expect(plan.getByText('1 of 2 outcomes achieved.')).toBeInTheDocument()
   expect(plan.getByRole('link', { name: 'Open today' })).toHaveAttribute('href', '#today')
+})
+
+test("ticks off the tasks of today's plan", async () => {
+  let done = false
+  let sent: unknown
+  stubApi({
+    [DASHBOARD]: () =>
+      Response.json(
+        dashboard({ plan: { planned: 2, completed: done ? 2 : 1, outcomesSet: 0, outcomesAchieved: 0 } }),
+      ),
+    'GET /api/days/today': () =>
+      Response.json(
+        day({
+          tasks: [
+            item({ completedOnDay: done, status: done ? 'DONE' : 'TODO' }),
+            item({ taskId: null, title: 'Old task', status: null, completedOnDay: true, removed: true }),
+          ],
+        }),
+      ),
+    'PATCH /api/tasks/1/status': (body) => {
+      done = true
+      sent = body
+      return Response.json(task({ status: 'DONE' }))
+    },
+  })
+
+  render(<DashboardPage />)
+  const box = await screen.findByRole('checkbox', { name: 'Write CV' })
+  expect(box).not.toBeChecked()
+  // A deleted task stays on the plan as history, but can no longer be changed.
+  expect(screen.getByRole('checkbox', { name: 'Old task (deleted)' })).toBeDisabled()
+  fireEvent.click(box)
+
+  expect(await screen.findByText('2 of 2 tasks done')).toBeInTheDocument()
+  expect(await screen.findByRole('checkbox', { name: 'Write CV' })).toBeChecked()
+  expect(sent).toEqual({ status: 'DONE' })
+})
+
+test('says why a planned task could not be ticked off', async () => {
+  stubApi({
+    [DASHBOARD]: () =>
+      Response.json(dashboard({ plan: { planned: 1, completed: 0, outcomesSet: 0, outcomesAchieved: 0 } })),
+    'GET /api/days/today': () => Response.json(day({ tasks: [item()] })),
+    'PATCH /api/tasks/1/status': () => Response.json({ detail: 'Task 1 not found' }, { status: 404 }),
+  })
+
+  render(<DashboardPage />)
+  fireEvent.click(await screen.findByRole('checkbox', { name: 'Write CV' }))
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('Could not update Write CV: Task 1 not found')
+  expect(screen.getByRole('checkbox', { name: 'Write CV' })).not.toBeChecked()
 })

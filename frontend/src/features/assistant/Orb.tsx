@@ -36,6 +36,10 @@ export default function Orb({ status, className }: { status: BackendStatus; clas
           <stop offset="0.3" stopColor="currentColor" />
           <stop offset="0.8" className="[stop-color:var(--color-glow)]" />
         </linearGradient>
+        <linearGradient id={`${id}-beam`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="currentColor" stopOpacity="0.5" />
+          <stop offset="1" stopColor="currentColor" />
+        </linearGradient>
       </defs>
 
       {/* The platform and its light */}
@@ -44,6 +48,12 @@ export default function Orb({ status, className }: { status: BackendStatus; clas
         <ellipse cx="240" cy="350" rx="60" ry="9" strokeWidth="3" />
         <ellipse cx="240" cy="350" rx="110" ry="18" strokeWidth="2" strokeOpacity="0.7" />
         <ellipse cx="240" cy="350" rx="170" ry="29" strokeOpacity="0.4" />
+        {/* The beam from the orb. It starts behind the orb, so no gap opens while the platform breathes. */}
+        <g stroke="none">
+          <ellipse cx="240" cy="315" rx="16" ry="50" fill={`url(#${id}-halo)`} />
+          <rect x="238.5" y="270" width="3" height="80" fill={`url(#${id}-beam)`} />
+          <ellipse cx="240" cy="350" rx="16" ry="3.5" fill="currentColor" />
+        </g>
       </g>
 
       <circle cx="240" cy="170" r="165" fill={`url(#${id}-halo)`} />

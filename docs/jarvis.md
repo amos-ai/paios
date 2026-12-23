@@ -14,7 +14,7 @@ The design decisions and stages for turning the PAIOS frontend into a personal c
 | 3 | Dashboard widgets | Done |
 | 4 | Orb and assistant status | Done |
 | 5 | Command bar, and the layout from the reference image | Done |
-| 6 | Remaining pages, accessibility, documentation | Planned |
+| 6 | Remaining pages, accessibility, documentation | Built, awaiting review |
 
 ## Ground rules
 
@@ -73,6 +73,7 @@ The design decisions and stages for turning the PAIOS frontend into a personal c
 
 - Only `transform` and `opacity` are animated, and motion stops when the system asks for reduced motion.
 - The orb is decoration and hidden from screen readers. The state is always written as text beside it.
+- **A thin beam joins the orb to the platform,** so the orb looks projected from it.
 - **The two orbits move against each other,** using two named animations. A separate direction class was overwritten by the animation's own setting.
 
 ### Assistant status
@@ -114,7 +115,8 @@ The dashboard follows a reference design: large orb, greeting, focus card at the
 - **The first focus pick is highlighted** because the server put it first. The number says the same without colour.
 
 ### Data and state
-- The dashboard still makes one request on load. Widgets receive props and do not fetch.
+- The dashboard makes two requests on load: `/api/dashboard`, and `/api/days/today` for the names of the planned tasks. If the second fails, the plan card still shows its counts. Widgets receive props and do not fetch.
+- **The plan card is a working checklist.** Ticking a task sends the same request as "Complete" on Today, then both requests run again, because the focus picks may change.
 - No global store, router, component library, animation library, icon package or theme provider.
 
 ## Target structure
@@ -174,12 +176,12 @@ Every stage ends with all tests, the build and lint passing, a browser check at 
 - **Tests:** three new ones: the input is disabled and explained, the greeting follows the hour, and a shortcut opens its page. The Stage 4 test follows the new wording. The review added three more: very small areas in the ring, the greeting in an open tab, and the status check on "Try again".
 - **Result:** checked in Chromium at 375, 768, 1024, 1280 and 1536 px with no sideways scrolling. Lowest measured text contrast is 6.8:1. The area colours pass the colour-blindness checks.
 
-### Stage 6: Remaining pages, accessibility and documentation
+### Stage 6: Remaining pages, accessibility and documentation (built, awaiting review)
 - **Objective:** Today, History, Projects and Tasks feel like one product.
-- **Files:** `src/features/{day,history,projects,tasks}/*`, `README.md`, `docs/spec.md`, `docs/spec_diagram.md`, `CLAUDE.md`.
-- **Change:** styling only, no logic.
-- **Tests:** the full suite, including midnight recovery, unedited.
-- **Accept when:** you can plan, complete, review and delete in the browser by mouse and by keyboard. The spec lists M4.5 and no longer calls polished design out of scope.
+- **Files:** `src/features/{day,history,projects,tasks}/*`, `components/{styles.ts,LoadError.tsx}`, `README.md`, `docs/spec.md`, `docs/spec_diagram.md`, `CLAUDE.md`.
+- **Change:** styling only, no logic. All pages share one title style, the same card spacing and slightly taller controls. Outcomes, filters, and loading, empty and error messages sit in cards, and the plan has a progress bar. On phones, buttons no longer squeeze the text beside them.
+- **Tests:** the full suite passes unedited, including midnight recovery.
+- **Result:** checked in Chromium at 375, 768, 1024, 1280 and 1536 px with no sideways scrolling; lowest measured text contrast 6.8:1. Creating, planning, completing, reviewing and deleting were done against the real backend with the test database, once by mouse at 1280 px and once with the keyboard alone at 375 px. Every control reached by keyboard had a visible outline and was not covered by the phone menu.
 
 ## Checks
 

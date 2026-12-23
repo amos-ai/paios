@@ -13,3 +13,6 @@ frontend/coverage/
 .idea/
 *.iml
 .DS_Store
+
+# reference image: contains a personal name
+docs/design/

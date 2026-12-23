@@ -1,7 +1,7 @@
 import { useCallback } from 'react'
 import { getFocus } from '../../api/dashboard.ts'
 import type { Task } from '../../api/tasks.ts'
-import { BUTTON } from '../../components/styles.ts'
+import { BUTTON, INNER_LIST } from '../../components/styles.ts'
 import { useLoad } from '../../hooks/useLoad.ts'
 import { reason } from '../dashboard/reasons.ts'
 
@@ -28,9 +28,9 @@ export default function SuggestedTasks({ date, isToday, chosen, onAdd }: Props) 
   return (
     <div>
       <h4 className="text-sm font-medium">Suggested</h4>
-      <ul aria-label="Suggested tasks" className="divide-y divide-line rounded-xl border border-line bg-canvas">
+      <ul aria-label="Suggested tasks" className={`${INNER_LIST} mt-1`}>
         {suggestions.map((item) => (
-          <li key={item.task.id} className="flex flex-wrap items-center justify-between gap-2 p-2">
+          <li key={item.task.id} className="flex flex-wrap items-center justify-between gap-2 p-3">
             <div className="min-w-0 flex-1 basis-64">
               <p className="break-words">{item.task.title}</p>
               <p className="text-sm text-muted">{reason(item, isToday)}</p>

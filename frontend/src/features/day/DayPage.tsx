@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { setAchieved, type DayItem } from '../../api/days.ts'
 import { setTaskStatus } from '../../api/tasks.ts'
 import LoadError from '../../components/LoadError.tsx'
-import { BUTTON, PRIMARY_BUTTON } from '../../components/styles.ts'
+import { BUTTON, MESSAGE, PRIMARY_BUTTON, TITLE } from '../../components/styles.ts'
 import { addDays, formatDay } from '../../dates.ts'
 import CarryEditor from './CarryEditor.tsx'
 import { planEntries } from './plan.ts'
@@ -57,22 +57,21 @@ export default function DayPage({ date, carry = false }: Props) {
   }
 
   if (error) {
-    return (
-      <LoadError what="the day" error={error} onRetry={reload} />
-    )
+    return <LoadError boxed what="the day" error={error} onRetry={reload} />
   }
-  if (!day) return <p className="text-muted">Loading the day…</p>
+  if (!day) return <p className={MESSAGE}>Loading the day…</p>
 
   const isToday = day.date === day.today
 
   return (
     <section aria-labelledby="day-heading" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="day-heading" className="text-xl font-semibold">
+        <h2 id="day-heading" className={TITLE}>
           {isToday ? 'Today, ' : ''}
           {formatDay(day.date)}
         </h2>
-        <div className="flex flex-wrap items-center gap-2">
+        {/* Narrower on a phone, so the three controls fit on one line. */}
+        <div className="flex flex-wrap items-center gap-2 max-sm:gap-1.5 max-sm:*:px-2">
           <a className={BUTTON} href={`#day/${addDays(day.date, -1)}`}>
             Previous day
           </a>
@@ -144,7 +143,7 @@ export default function DayPage({ date, carry = false }: Props) {
       {day.reviewEditable ? (
         <ReviewForm day={day} />
       ) : (
-        <p className="text-sm text-muted">You can review this day once it arrives.</p>
+        <p className={MESSAGE}>You can review this day once it arrives.</p>
       )}
     </section>
   )

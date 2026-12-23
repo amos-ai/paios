@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { archiveProject, deleteProject, type Project } from '../../api/projects.ts'
 import LoadError from '../../components/LoadError.tsx'
-import { PRIMARY_BUTTON } from '../../components/styles.ts'
+import { MESSAGE, PRIMARY_BUTTON, TITLE } from '../../components/styles.ts'
 import ProjectForm from './ProjectForm.tsx'
 import ProjectList from './ProjectList.tsx'
 import ProjectSummary from './ProjectSummary.tsx'
@@ -48,13 +48,14 @@ export default function ProjectsPage() {
   return (
     <section aria-labelledby="projects-heading" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="projects-heading" className="text-xl font-semibold">
+        <h2 id="projects-heading" className={TITLE}>
           {showArchived ? 'Archived projects' : 'Projects'}
         </h2>
         <div className="flex items-center gap-4">
           <label className="flex items-center gap-2 text-sm">
             <input
               type="checkbox"
+              className="size-4"
               checked={showArchived}
               onChange={(e) => {
                 setShowArchived(e.target.checked)
@@ -92,14 +93,14 @@ export default function ProjectsPage() {
       )}
 
       {error ? (
-        <LoadError what="projects" error={error} onRetry={reload} />
+        <LoadError boxed what="projects" error={error} onRetry={reload} />
       ) : !projects ? (
-        <p className="text-muted">Loading projects…</p>
+        <p className={MESSAGE}>Loading projects…</p>
       ) : (
         <>
           {!showArchived && <ProjectSummary projects={projects} />}
           {projects.length === 0 ? (
-            <p className="text-muted">{showArchived ? 'No archived projects.' : 'No projects yet.'}</p>
+            <p className={MESSAGE}>{showArchived ? 'No archived projects.' : 'No projects yet.'}</p>
           ) : (
             <ProjectList
               projects={projects}

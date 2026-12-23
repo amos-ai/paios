@@ -2,7 +2,7 @@
 
 A visual companion to [spec.md](spec.md). If the two disagree, `spec.md` wins.
 
-**Legend**, where a diagram marks progress: solid green = built (M0 to M4), solid amber = in progress (M4.5), dashed grey = planned.
+**Legend**, where a diagram marks progress: solid green = built (M0 to M4), solid amber = built, awaiting review (M4.5), dashed grey = planned.
 
 ## 1. Priority hierarchy
 
@@ -364,8 +364,8 @@ flowchart LR
         M3["M3 Planning,<br/>reviews<br/>6-8 h<br/><b>built</b>"]
         M4["M4 Focus policy,<br/>dashboard<br/>5-7 h<br/><b>built</b>"]
     end
-    subgraph now["In progress"]
-        M45["M4.5 Visual redesign<br/>not estimated<br/><b>stages 0 to 5 built, 6 planned</b>"]
+    subgraph now["Awaiting review"]
+        M45["M4.5 Visual redesign<br/>not estimated<br/><b>all stages built</b>"]
     end
     subgraph next["Planned"]
         direction LR

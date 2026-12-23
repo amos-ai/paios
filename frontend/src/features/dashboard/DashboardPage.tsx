@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { addTaskToDay, getDashboard, type FocusItem } from '../../api/dashboard.ts'
+import { getToday, type DayItem } from '../../api/days.ts'
+import { setTaskStatus } from '../../api/tasks.ts'
 import LoadError from '../../components/LoadError.tsx'
-import { CARD } from '../../components/styles.ts'
+import { MESSAGE } from '../../components/styles.ts'
 import { useLoad } from '../../hooks/useLoad.ts'
 import AreaPanel from './AreaPanel.tsx'
 import AttentionPanel from './AttentionPanel.tsx'
@@ -14,46 +16,60 @@ interface Props {
   onRetry?: () => void
 }
 
-/** Makes the one request and shares it out: the widgets never load anything themselves. */
+/** Loads everything and shares it out: the widgets never load anything themselves. */
 export default function DashboardPage({ onRetry }: Props) {
   const { data, error, reload } = useLoad(getDashboard)
+  // The dashboard has only the plan's counts. The tasks come from the day, and the rest works without them.
+  const day = useLoad(getToday)
   const [busy, setBusy] = useState(false)
-  const [actionError, setActionError] = useState<string | null>(null)
+  const [actionError, setActionError] = useState<{ card: 'focus' | 'plan'; text: string } | null>(null)
 
-  async function add(item: FocusItem, today: string) {
+  async function act(card: 'focus' | 'plan', what: string, action: () => Promise<unknown>) {
+    // The checkboxes stay enabled while saving, because disabling one would lose the keyboard's place.
+    if (busy) return
     setBusy(true)
     setActionError(null)
     try {
-      await addTaskToDay(today, item.task.id)
+      await action()
     } catch (e) {
-      setActionError(`Could not add ${item.task.title}: ${(e as Error).message}`)
+      setActionError({ card, text: `Could not ${what}: ${(e as Error).message}` })
     } finally {
       // Also after a failure: the date or the task may have changed meanwhile.
       reload()
+      day.reload()
       setBusy(false)
     }
+  }
+
+  function add(item: FocusItem, today: string) {
+    act('focus', `add ${item.task.title}`, () => addTaskToDay(today, item.task.id))
+  }
+
+  function toggle(item: DayItem) {
+    act('plan', `update ${item.title}`, () => setTaskStatus(item.taskId!, item.completedOnDay ? 'TODO' : 'DONE'))
   }
 
   function retry() {
     onRetry?.()
     reload()
+    day.reload()
   }
 
-  if (error) {
-    return (
-      <div className={`${CARD} min-w-0 p-5`}>
-        <LoadError what="the dashboard" error={error} onRetry={retry} />
-      </div>
-    )
-  }
-  if (!data) return <p className={`${CARD} p-5 text-muted`}>Loading the dashboard…</p>
+  if (error) return <LoadError boxed what="the dashboard" error={error} onRetry={retry} />
+  if (!data) return <p className={MESSAGE}>Loading the dashboard…</p>
 
   // No wrapper: the pieces are cells of the grid in App, so the focus can sit beside the assistant.
   return (
     <>
-      <FocusPanel data={data} busy={busy} error={actionError} onAdd={(item) => add(item, data.today)} />
+      <FocusPanel data={data} busy={busy} error={actionError?.card === 'focus' ? actionError.text : null} onAdd={(item) => add(item, data.today)} />
       <div className="grid items-start gap-5 md:grid-cols-2 xl:col-span-3 xl:grid-cols-3">
-        <PlanCard plan={data.plan} />
+        <PlanCard
+          plan={data.plan}
+          tasks={day.data?.tasks}
+          tasksFailed={Boolean(day.error)}
+          error={actionError?.card === 'plan' ? actionError.text : null}
+          onToggle={toggle}
+        />
         <AttentionPanel attention={data.attention} />
         <div className="min-w-0 space-y-5 md:max-xl:col-span-2">
           <AreaPanel areas={data.areas} />

@@ -18,7 +18,7 @@ export default function ProjectList({ projects, busyId, onEdit, onArchive, onDel
     <ul className={LIST}>
       {projects.map((project) => (
         <li key={project.id} className="flex flex-wrap items-start justify-between gap-3 p-4">
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 max-sm:basis-full">
             <h3 className="font-medium break-words">{project.name}</h3>
             <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted">
               <span>{CATEGORY_LABELS[project.category]}</span>

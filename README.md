@@ -2,7 +2,7 @@
 
 A single-user productivity and decision-support app. Design and milestones: [docs/spec.md](docs/spec.md).
 
-**Status:** M4 (projects, tasks, daily planning and reviews, focus and dashboard). Use it at http://localhost:5173.
+**Status:** M4.5 (projects, tasks, daily planning and reviews, focus and dashboard, with a new dark design described in [docs/jarvis.md](docs/jarvis.md)). Use it at http://localhost:5173.
 
 ## Requirements
 Java 25, Node 22.12 or newer, PostgreSQL 18.
@@ -48,7 +48,9 @@ Body: `projectId`, `title`, `priority`, `status` (required), `description` and `
 Without `projectId`, tasks of archived projects are left out.
 
 ## Dashboard and focus
-The app opens on the **Dashboard**: up to three recommended tasks with the reason for each, today's progress, what is overdue or blocked, trading commitments and open tasks by area. **Add to today's plan** adds one recommendation; nothing changes unless you click.
+The app opens on the **Dashboard**: up to three recommended tasks with the reason for each, today's progress, what is overdue or blocked, trading commitments and open tasks by area. **Add to today's plan** adds one recommendation; nothing changes unless you click. **Today's plan** lists the planned tasks, and you can tick them off there.
+
+The assistant panel greets you and shows whether the backend is reachable. **There is no AI yet:** its command box is disabled and the briefing comes in M5. The shortcuts at the bottom are ordinary links.
 
 **What can be recommended:** tasks that are to do or in progress, in an **active** project outside Trading.
 
