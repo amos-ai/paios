@@ -15,6 +15,7 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import dev.paios.common.ConflictException;
+import dev.paios.common.DateRange;
 import dev.paios.common.InvalidFieldException;
 import dev.paios.common.ReasonableDate;
 import dev.paios.common.ResourceNotFoundException;
@@ -65,21 +66,12 @@ public class PlanningService {
      * A fixed number of queries, however long the range.
      */
     public List<DaySummary> history(LocalDate from, LocalDate to) {
-        LocalDate last = to == null ? currentDate() : to;
-        LocalDate first = from == null ? last.minusDays(29) : from;
-        requireReasonable(last);
-        requireReasonable(first);
-        if (first.isAfter(last)) {
-            throw new InvalidFieldException("from", "must not be after to");
-        }
-        if (first.isBefore(last.minusDays(365))) {
-            throw new InvalidFieldException("from", "must be within 366 days of to");
-        }
-        List<PlannedTask> rows = planned.findByRecordDateBetween(first, last);
+        DateRange range = DateRange.of(from, to, currentDate());
+        List<PlannedTask> rows = planned.findByRecordDateBetween(range.first(), range.last());
         Map<Long, TaskResponse> byId = tasksOf(rows);
         Map<LocalDate, List<PlannedTask>> byDate = rows.stream()
                 .collect(Collectors.groupingBy(PlannedTask::getRecordDate));
-        return records.findByRecordDateBetween(first, last).stream()
+        return records.findByRecordDateBetween(range.first(), range.last()).stream()
                 .map(record -> summarise(record, byDate.getOrDefault(record.getRecordDate(), List.of()), byId))
                 .filter(day -> day.planned() > 0 || day.outcomesSet() > 0 || day.reviewed())
                 .sorted(Comparator.comparing(DaySummary::date).reversed())

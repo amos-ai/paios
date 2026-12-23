@@ -2,3 +2,8 @@ spring:
   datasource:
     # A separate database so tests can never touch real data.
     url: ${TEST_DB_URL:jdbc:postgresql://127.0.0.1:5432/paios_test}
+paios:
+  ai:
+    # Tests read the real ../.env, so both lines matter: they must never reach a provider.
+    provider: fake
+    api-key: ""

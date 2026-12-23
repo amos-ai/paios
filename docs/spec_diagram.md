@@ -2,7 +2,7 @@
 
 A visual companion to [spec.md](spec.md). If the two disagree, `spec.md` wins.
 
-**Legend**, where a diagram marks progress: solid green = built (M0 to M4), solid amber = built, awaiting review (M4.5), dashed grey = planned.
+**Legend**, where a diagram marks progress: solid green = built (M0 to M4.5), solid amber = in progress (M5), dashed grey = planned.
 
 ## 1. Priority hierarchy
 
@@ -32,18 +32,19 @@ flowchart TB
         AI["AiClient"]
         DB[("PostgreSQL 18")]
     end
-    CLAUDE["Claude API<br/>claude-opus-5-5"]
+    PROVIDER["OpenRouter, while developing<br/>nvidia/nemotron-3.5-super-vl:free<br/><i>Anthropic before deployment</i>"]
 
     UI -->|REST / JSON| VITE
     VITE --> API
     API -->|JPA, Flyway| DB
     API --> AI
-    AI -->|HTTPS, structured output| CLAUDE
+    AI -->|HTTPS, structured output| PROVIDER
 
     classDef built fill:#dcfce7,stroke:#15803d,color:#14532d
     classDef planned fill:#f1f5f9,stroke:#64748b,color:#0f172a,stroke-dasharray:5 5
+    classDef progress fill:#fef3c7,stroke:#b45309,color:#78350f
     class UI,VITE,API,DB built
-    class AI,CLAUDE planned
+    class AI,PROVIDER progress
 ```
 
 ## 3. Backend modules
@@ -64,16 +65,15 @@ flowchart TB
     dashboard --> task
     dashboard --> project
     dashboard --> planning
-    briefing --> priority
-    briefing --> task
-    briefing --> project
+    briefing --> dashboard
     task --> project
     planning --> task
 
     classDef built fill:#dcfce7,stroke:#15803d,color:#14532d
     classDef planned fill:#f1f5f9,stroke:#64748b,color:#0f172a,stroke-dasharray:5 5
+    classDef progress fill:#fef3c7,stroke:#b45309,color:#78350f
     class common,project,task,planning,priority,dashboard built
-    class briefing planned
+    class briefing progress
 ```
 
 Every module also uses `common`. Inside a module the layers only point downwards:
@@ -85,7 +85,7 @@ flowchart LR
 
 ## 4. Focus policy
 
-Java chooses the three focus items. From M5, Claude explains them.
+Java chooses the three focus items. From M5, the AI explains them.
 
 ```mermaid
 flowchart TB
@@ -110,16 +110,16 @@ flowchart LR
 
 ## 5. Briefing generation
 
-`POST /api/briefings`. Only a validated response is saved, and no database transaction stays open while waiting for Claude.
+`POST /api/briefings`. Only a validated response is saved, and no database transaction stays open while waiting for the AI.
 
 ```mermaid
 sequenceDiagram
     actor You
     participant UI as React
     participant S as BriefingService
-    participant P as FocusPolicy
+    participant D as DashboardService
     participant DB as PostgreSQL
-    participant C as Claude API
+    participant C as AiClient
 
     You->>UI: Generate briefing
     UI->>S: POST /api/briefings
@@ -129,10 +129,9 @@ sequenceDiagram
     else API not configured
         S-->>UI: 503
     else allowed
-        S->>DB: Read tasks and projects
-        S->>P: Choose focus items
-        P-->>S: Up to 3 task ids, in order
-        S->>C: Instructions + task data as delimited text
+        S->>D: Today's focus and attention
+        D-->>S: Up to 3 focus tasks, in order (FocusPolicy)
+        S->>C: Instructions + task data as JSON
         C-->>S: BriefingContent (JSON)
         alt outage, rate limit, refusal, truncated or invalid, or ids changed
             S-->>UI: 502, nothing saved
@@ -164,7 +163,7 @@ classDiagram
 
 ## 6. Database
 
-`projects` (V1), `tasks` (V2), `daily_records` and `planned_tasks` (V3) exist so far.
+`projects` (V1), `tasks` (V2), `daily_records` and `planned_tasks` (V3), and `daily_briefings` (V4).
 
 ```mermaid
 erDiagram
@@ -218,9 +217,11 @@ erDiagram
         date briefing_date "not null, indexed"
         jsonb content "not null"
         jsonb input_snapshot "not null"
-        varchar(60) model "not null"
-        int input_tokens "not null"
-        int output_tokens "not null"
+        int prompt_version "not null"
+        varchar(30) provider "not null"
+        varchar(120) model "not null"
+        int input_tokens
+        int output_tokens
         timestamptz created_at "not null"
     }
 ```
@@ -274,7 +275,7 @@ flowchart LR
     tk --> tk2["/{id}<br/>GET, PUT, DELETE"]
     tk2 --> tk3["/status<br/>PATCH"]
     db --> db1["GET focus, today's progress, attention,<br/>trading commitments, counts by area"]
-    br --> br1["POST generate<br/>GET history (paged)"]
+    br --> br1["POST generate<br/>GET history (from, to)"]
     br --> br2["/latest<br/>GET"]
 ```
 
@@ -284,10 +285,10 @@ All errors use `ProblemDetail`:
 |---|---|
 | 400 | Validation failed |
 | 404 | Not found |
-| 409 | Conflict |
+| 409 | Conflict, no focus task, or a briefing already being generated |
 | 429 | Daily briefing cap |
 | 502 | AI call failed |
-| 503 | AI not configured |
+| 503 | AI not configured, or its key refused |
 
 ## 9. Folder structure
 
@@ -316,9 +317,9 @@ flowchart LR
     fe --> components["components/"]
 
     classDef built fill:#dcfce7,stroke:#15803d,color:#14532d
-    classDef planned fill:#f1f5f9,stroke:#64748b,color:#0f172a,stroke-dasharray:5 5
+    classDef progress fill:#fef3c7,stroke:#b45309,color:#78350f
     class root,docs,scripts,be,fe,java,res,common,api,project,task,planning,priority,dashboard,features,components,shell,hooks built
-    class briefing planned
+    class briefing progress
 ```
 
 ## 10. Security boundaries
@@ -335,21 +336,21 @@ flowchart LR
         app["Backend<br/>API key from environment<br/>daily cap, max_tokens, timeout"]
         db[("PostgreSQL<br/>own role, not superuser")]
     end
-    claude["Claude API"]
+    provider["AI provider<br/>OpenRouter, NVIDIA"]
 
     web -. blocked .-> guard
     ui --> guard --> app --> db
-    app -->|"only the task fields needed"| claude
-    claude -->|"validated, shown as plain text"| app
+    app -->|"only the task fields needed, on a click"| provider
+    provider -->|"validated, shown as plain text"| app
 ```
 
 | Risk | Handled by |
 |---|---|
 | API key leak | Environment variable, backend only, `.env` ignored by Git |
-| Sensitive data sent to Anthropic | Minimal fields. Keep client secrets and trading figures out of task text |
+| Sensitive data sent to the AI provider, which may train on it | Listed fields only, a notice beside the button. Keep personal and client details out of task and project names |
 | Personal data in a public repo | No real data in seeds, fixtures or commits |
 | Prompt injection from task text | Delimited data, no tools, code owns the order |
-| Runaway cost | Daily cap, `max_tokens`, no automatic generation |
+| Runaway use | Daily cap, `max_tokens`, no automatic generation |
 | AI outage | Dashboard and focus list work without it |
 
 ## 11. Milestones
@@ -363,13 +364,13 @@ flowchart LR
         M2["M2 Tasks<br/>3-4 h<br/><b>built</b>"]
         M3["M3 Planning,<br/>reviews<br/>6-8 h<br/><b>built</b>"]
         M4["M4 Focus policy,<br/>dashboard<br/>5-7 h<br/><b>built</b>"]
+        M45["M4.5 Visual redesign<br/>not estimated<br/><b>built</b>"]
     end
-    subgraph now["Awaiting review"]
-        M45["M4.5 Visual redesign<br/>not estimated<br/><b>stages 0-11 built</b>"]
+    subgraph now["In progress"]
+        M5["M5 AI briefing<br/>4-5 h<br/><b>backend built</b>"]
     end
     subgraph next["Planned"]
         direction LR
-        M5["M5 AI briefing<br/>4-5 h"]
         M6["M6 Hardening<br/>3-4 h"]
     end
     M0 --> M1 --> M2 --> M3 --> M4 --> M45 --> M5 --> M6
@@ -377,9 +378,9 @@ flowchart LR
     classDef built fill:#dcfce7,stroke:#15803d,color:#14532d
     classDef planned fill:#f1f5f9,stroke:#64748b,color:#0f172a,stroke-dasharray:5 5
     classDef progress fill:#fef3c7,stroke:#b45309,color:#78350f
-    class M0,M1,M2,M3,M4 built
-    class M45 progress
-    class M5,M6 planned
+    class M0,M1,M2,M3,M4,M45 built
+    class M5 progress
+    class M6 planned
 ```
 
 **Total milestone effort: 26-35 focused hours for M0 to M6, without M4.5.** These are estimates, not tracked actuals, and cover design, coding, tests, documentation and review, not development time alone. **If time runs short, cut first:** briefing history screen, filters, and frontend tests beyond the main pages.

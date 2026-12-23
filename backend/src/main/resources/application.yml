@@ -30,6 +30,18 @@ server:
 paios:
   timezone: ${PAIOS_TIMEZONE:Europe/Rome}
   allowed-hosts: localhost,127.0.0.1
+  ai:
+    # Which AiClient is used. The key stays in ../.env, and without one the rest of the app still works.
+    provider: ${PAIOS_AI_PROVIDER:openrouter}
+    base-url: ${PAIOS_AI_BASE_URL:https://openrouter.ai/api/v1}
+    model: ${PAIOS_AI_MODEL:nvidia/nemotron-3.5-super-vl:free}
+    api-key: ${OPENROUTER_API_KEY:}
+    # For one attempt.
+    timeout: 90s
+    # Reasoning would count towards this too. On "low" the free model spent nearly all of it that way,
+    # took over a minute and was cut off. Without it, an answer takes seconds and is as good.
+    max-tokens: 4000
+    reasoning-effort: none
 
 management:
   endpoints:
