@@ -3,7 +3,7 @@
 ## Context
 PAIOS is a single-user productivity app that tracks projects and tasks, supports daily planning and reviews, and produces an AI daily briefing that respects a fixed priority hierarchy. M0 to M4 are built, and so is M4.5, a visual redesign. M5, the briefing, and M6, hardening, are built too. The order of milestones changed after M2: daily planning and reviews became M3.
 
-**Current state:** M0 to M5 are merged into `main`. M6 is built on `m6-hardening` and not merged yet. The project runs on Java 25 with the Maven 3.10.2 wrapper, Node 24 and PostgreSQL 18, which runs locally with a `paios` database for the app and `paios_test` for tests (`scripts/setup-db.sh` creates both). `psql` is not on the PATH, so the setup script finds PostgreSQL's own copy. Docker is not used.
+**Current state:** M0 to M6 are merged into `main`. PAIOS was only tested in Chrome: Safari, Firefox and a real phone were not checked. The project runs on Java 25 with the Maven 3.10.2 wrapper, Node 24 and PostgreSQL 18, which runs locally with a `paios` database for the app and `paios_test` for tests (`scripts/setup-db.sh` creates both). `psql` is not on the PATH, so the setup script finds PostgreSQL's own copy. Docker is not used.
 
 ## 1. Requirements analysis
 

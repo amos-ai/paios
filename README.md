@@ -5,7 +5,7 @@ A single-user productivity and decision-support app. Design and milestones: [doc
 **Status:** M6 (projects, tasks, daily planning and reviews, focus, dashboard and an AI daily briefing, in the dark design described in [docs/jarvis.md](docs/jarvis.md)). Use it at http://localhost:5173.
 
 ## Requirements
-Java 25, Node 22.12 or newer, PostgreSQL 18.
+Java 25, Node 22.12 or newer, PostgreSQL 18. Use Chrome: other browsers were not tested.
 
 ## One-time setup
 ```sh
