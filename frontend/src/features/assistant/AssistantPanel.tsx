@@ -3,7 +3,7 @@ import type { BackendStatus } from '../../hooks/useBackendStatus.ts'
 import type { BriefingState } from '../../hooks/useBriefing.ts'
 import { userName } from '../../user.ts'
 import BriefingControl from '../briefing/BriefingControl.tsx'
-import CommandBar, { Shade } from './CommandBar.tsx'
+import CommandBar from './CommandBar.tsx'
 import { greeting } from './greeting.ts'
 import Orb from './Orb.tsx'
 
@@ -46,9 +46,6 @@ export default function AssistantPanel({ status, briefing }: Props) {
       </div>
       <div className="relative max-md:col-span-2 md:self-start xl:-ml-7 [&_p]:text-sm">
         <CommandBar />
-        <p className="px-5 text-muted xl:px-7">
-          <Shade>Focus is chosen by fixed rules, not by AI.</Shade>
-        </p>
         <div className="mt-4 px-5 xl:px-7">
           <BriefingControl status={status} state={briefing} />
         </div>

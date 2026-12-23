@@ -2,7 +2,7 @@
 
 A visual companion to [spec.md](spec.md). If the two disagree, `spec.md` wins.
 
-**Legend**, where a diagram marks progress: solid green = built (M0 to M4.5), solid amber = in progress (M5), dashed grey = planned.
+**Legend**, where a diagram marks progress: solid green = built (M0 to M5), dashed grey = planned.
 
 ## 1. Priority hierarchy
 
@@ -42,9 +42,8 @@ flowchart TB
 
     classDef built fill:#dcfce7,stroke:#15803d,color:#14532d
     classDef planned fill:#f1f5f9,stroke:#64748b,color:#0f172a,stroke-dasharray:5 5
-    classDef progress fill:#fef3c7,stroke:#b45309,color:#78350f
     class UI,VITE,API,DB built
-    class AI,PROVIDER progress
+    class AI,PROVIDER built
 ```
 
 ## 3. Backend modules
@@ -71,9 +70,8 @@ flowchart TB
 
     classDef built fill:#dcfce7,stroke:#15803d,color:#14532d
     classDef planned fill:#f1f5f9,stroke:#64748b,color:#0f172a,stroke-dasharray:5 5
-    classDef progress fill:#fef3c7,stroke:#b45309,color:#78350f
     class common,project,task,planning,priority,dashboard built
-    class briefing progress
+    class briefing built
 ```
 
 Every module also uses `common`. Inside a module the layers only point downwards:
@@ -317,9 +315,8 @@ flowchart LR
     fe --> components["components/"]
 
     classDef built fill:#dcfce7,stroke:#15803d,color:#14532d
-    classDef progress fill:#fef3c7,stroke:#b45309,color:#78350f
     class root,docs,scripts,be,fe,java,res,common,api,project,task,planning,priority,dashboard,features,components,shell,hooks built
-    class briefing progress
+    class briefing built
 ```
 
 ## 10. Security boundaries
@@ -347,7 +344,7 @@ flowchart LR
 | Risk | Handled by |
 |---|---|
 | API key leak | Environment variable, backend only, `.env` ignored by Git |
-| Sensitive data sent to the AI provider, which may train on it | Listed fields only, a notice beside the button. Keep personal and client details out of task and project names |
+| Sensitive data sent to the AI provider, which may train on it | Listed fields only, a note on the button. Keep personal and client details out of task and project names |
 | Personal data in a public repo | No real data in seeds, fixtures or commits |
 | Prompt injection from task text | Delimited data, no tools, code owns the order |
 | Runaway use | Daily cap, `max_tokens`, no automatic generation |
@@ -365,9 +362,7 @@ flowchart LR
         M3["M3 Planning,<br/>reviews<br/>6-8 h<br/><b>built</b>"]
         M4["M4 Focus policy,<br/>dashboard<br/>5-7 h<br/><b>built</b>"]
         M45["M4.5 Visual redesign<br/>not estimated<br/><b>built</b>"]
-    end
-    subgraph now["In progress"]
-        M5["M5 AI briefing<br/>4-5 h<br/><b>built, in review</b>"]
+        M5["M5 AI briefing<br/>4-5 h<br/><b>built</b>"]
     end
     subgraph next["Planned"]
         direction LR
@@ -377,9 +372,7 @@ flowchart LR
 
     classDef built fill:#dcfce7,stroke:#15803d,color:#14532d
     classDef planned fill:#f1f5f9,stroke:#64748b,color:#0f172a,stroke-dasharray:5 5
-    classDef progress fill:#fef3c7,stroke:#b45309,color:#78350f
-    class M0,M1,M2,M3,M4,M45 built
-    class M5 progress
+    class M0,M1,M2,M3,M4,M45,M5 built
     class M6 planned
 ```
 

@@ -40,11 +40,11 @@ function problem(status: number, detail: string) {
 const button = (name = 'Generate briefing') => screen.findByRole('button', { name })
 const posts = (fetch: ReturnType<typeof open>) => fetch.mock.calls.filter(([, init]) => init?.method === 'POST')
 
-test('sends nothing until you click, and says beside the button what is sent and to whom', async () => {
+test('sends nothing until you click, and says on the button what is sent and to whom', async () => {
   const fetch = open()
 
   const generate = await button()
-  expect(generate).toHaveAccessibleDescription(/titles, projects.*to OpenRouter and NVIDIA.*keep personal and client details out/)
+  expect(generate).toHaveAccessibleDescription(/titles and project names to OpenRouter and NVIDIA.*Keep personal and client details out/)
   await screen.findByRole('heading', { name: 'Your Focus' })
   fireEvent.focus(window)
   await screen.findByText('Online')
@@ -58,7 +58,7 @@ test('writes one briefing, also when you leave the page meanwhile', async () => 
 
   fireEvent.click(await button())
   expect(await button()).toBeDisabled()
-  expect(screen.getByText(/^Writing your briefing\./)).toBeInTheDocument()
+  expect(screen.getByText(/^Writing your briefing/)).toBeInTheDocument()
   fireEvent.click(await button())
 
   fireEvent.click(screen.getByRole('link', { name: 'Projects' }))

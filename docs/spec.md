@@ -1,9 +1,9 @@
 # PAIOS: MVP Technical Specification
 
 ## Context
-PAIOS is a single-user productivity app that tracks projects and tasks, supports daily planning and reviews, and will produce an AI daily briefing that respects a fixed priority hierarchy. M0 to M4 are built, and so is M4.5, a visual redesign. M5, the briefing, is in progress. The order of milestones changed after M2: daily planning and reviews became M3.
+PAIOS is a single-user productivity app that tracks projects and tasks, supports daily planning and reviews, and produces an AI daily briefing that respects a fixed priority hierarchy. M0 to M4 are built, and so is M4.5, a visual redesign. M5, the briefing, is built too. M6 is next. The order of milestones changed after M2: daily planning and reviews became M3.
 
-**Current state:** M0 to M4.5 are merged into `main`. M5 is on `m5-dev-ai-briefing`: the backend is built (AI layer, prompt, checks, `daily_briefings` and the API). The screen is built too: button, notice and briefing card. The full checks and final review remain. The project runs on Java 25 with the Maven 3.10.2 wrapper, Node 24 and PostgreSQL 18, which runs locally with a `paios` database for the app and `paios_test` for tests (`scripts/setup-db.sh` creates both). `psql` is not on the PATH, so the setup script finds PostgreSQL's own copy. Docker is not used.
+**Current state:** M0 to M5 are merged into `main`. The project runs on Java 25 with the Maven 3.10.2 wrapper, Node 24 and PostgreSQL 18, which runs locally with a `paios` database for the app and `paios_test` for tests (`scripts/setup-db.sh` creates both). `psql` is not on the PATH, so the setup script finds PostgreSQL's own copy. Docker is not used.
 
 ## 1. Requirements analysis
 
@@ -62,7 +62,7 @@ The provider is hidden behind `AiClient`, so changing it does not touch the focu
 
 - **While developing: OpenRouter**, model `nvidia/nemotron-3.5-super-vl:free`, over plain HTTPS. The key is `OPENROUTER_API_KEY`. The provider, address and model are settings.
 - **Before deployment: Anthropic's API**, as a second `AiClient`. It is not part of M5, and neither is its SDK. Deployment also needs login and the other security work that this spec leaves out.
-- **The free model's terms** ([NVIDIA API Trial Terms](https://assets.ngc.nvidia.com/products/api-catalog/legal/NVIDIA%20API%20Trial%20Terms%20of%20Service.pdf), read in December 2026) allow testing and evaluation, not production. They forbid personal and confidential data, and let NVIDIA use what is sent to improve its models. So the app sends only when you click, says beside the button what is sent and to whom, and never switches to another model by itself.
+- **The free model's terms** ([NVIDIA API Trial Terms](https://assets.ngc.nvidia.com/products/api-catalog/legal/NVIDIA%20API%20Trial%20Terms%20of%20Service.pdf), read in December 2026) allow testing and evaluation, not production. They forbid personal and confidential data, and let NVIDIA use what is sent to improve its models. So the app sends only when you click, says on the button what is sent and to whom, and never switches to another model by itself.
 - **What is sent:** task titles, project names, areas, priorities, statuses, dates, whether a focus task is in today's plan, why it was chosen, and plan and area counts. Besides the focus tasks, at most 10 urgent and 10 blocked ones. `BriefingContext` lists every field, and a test fails if one is added. **Never sent:** task descriptions, project objectives, anything about Trading, outcomes and reviews.
 - **Free limits:** 20 requests a minute and 50 a day, or 1,000 a day once 10 credits have been bought. One provider serves the model, so there is no fallback.
 - **Structured output:** a JSON schema is sent with the request:
@@ -76,7 +76,7 @@ The provider is hidden behind `AiClient`, so changing it does not touch the focu
 
 **In:** project and task CRUD, statuses and priorities, due dates, daily plans and reviews with history, dashboard, focus policy, daily briefing with history.
 
-**"AI Chief of Staff" in the MVP means the daily briefing.** No chat. The dashboard's assistant panel greets you, shows whether the backend is reachable and has the button that generates a briefing, with a notice of what is sent and to whom. Its command input is disabled. The briefing is a wide card under the top row, shown only once one exists. It is marked as written by AI, and says when it is from an earlier day or the focus has changed since.
+**"AI Chief of Staff" in the MVP means the daily briefing.** No chat. The dashboard's assistant panel greets you, shows whether the backend is reachable and has the button that generates a briefing. Pointing at it shows what is sent and to whom. Its command input is disabled. The briefing is a wide card under the top row, shown only once one exists, and it can be minimized until the next one. It is marked as written by AI, and says when it is from an earlier day or the focus has changed since.
 
 **Out:** authentication, deployment, goals module, recurring tasks, calendar and email integration, notifications, scheduled generation, analytics beyond planned-task completion, trading data or advice.
 
@@ -213,7 +213,7 @@ paios/
 | Risk | Mitigation |
 |---|---|
 | API key leaks | Environment variable, backend only, `.env` ignored from the first commit |
-| Personal or client data sent to the AI provider, which may train on it | Send only an explicit list of fields, only on a click, with a notice beside the button. Keep personal and client details out of task and project names |
+| Personal or client data sent to the AI provider, which may train on it | Send only an explicit list of fields, only on a click, with a note on the button. Keep personal and client details out of task and project names |
 | Another website makes the browser generate a briefing | The endpoint accepts only JSON, which a foreign page cannot send without CORS |
 | Tests read the real key from `.env` | The test profile blanks the key and uses the fake |
 | Personal data in a public portfolio repo | No real data in seeds, fixtures or commits |
@@ -245,8 +245,8 @@ Tests are written inside each milestone: JUnit and Mockito for services and poli
 
 **Total milestone effort: 26-35 focused hours for M0 to M6**, as estimated in section 8. It includes review, not only development. The first plan assumed two days (18-22 hours); daily planning and reviews was added after M2, so the two-day target no longer applies.
 
-- **Built:** M0 to M4 (19-26 of the estimated hours), and M4.5 (not in the estimate).
-- **Remaining:** M5, in progress, and M6 (7-9 of the estimated hours).
+- **Built:** M0 to M5 (23-31 of the estimated hours), and M4.5 (not in the estimate).
+- **Remaining:** M6 (3-4 of the estimated hours).
 - **Not in scope:** deployment, authentication, broad frontend coverage.
 - **Cut first:** briefing history screen, filters, frontend tests beyond the main pages.
 

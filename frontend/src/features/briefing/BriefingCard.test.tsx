@@ -1,7 +1,9 @@
-import { render, screen, within } from '@testing-library/react'
-import { expect, test } from 'vitest'
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { beforeEach, expect, test } from 'vitest'
 import { briefing } from '../../test/briefings.ts'
 import BriefingCard from './BriefingCard.tsx'
+
+beforeEach(() => localStorage.clear())
 
 const two = [
   { taskId: 7, title: 'Send the offer', reason: 'It is late.', nextAction: 'Check the price.' },
@@ -26,9 +28,25 @@ test('shows every part in the given order, and says who wrote it', () => {
   ])
   expect(card.getByText('You may run out of time.')).toBeInTheDocument()
   expect(card.getByText('The CV is due sooner.')).toBeInTheDocument()
-  expect(card.getByText(/Written by AI/)).toBeInTheDocument()
-  expect(card.getByText(/it can be wrong\. Model: sample\/model/)).toBeInTheDocument()
+  expect(card.getByText(/Written by AI, can be wrong/)).toBeInTheDocument()
   expect(card.queryByText(/has changed|not today/)).not.toBeInTheDocument()
+})
+
+test('stays minimized after a reload, until there is a new briefing', () => {
+  const card = (id: number) => <BriefingCard briefing={briefing({ id })} today="2026-01-15" focusIds={[1]} />
+  const { unmount } = render(card(1))
+  fireEvent.click(screen.getByRole('button', { name: 'Minimize AI briefing' }))
+  expect(screen.queryByText('A short day.')).not.toBeInTheDocument()
+  unmount()
+
+  const { rerender } = render(card(1))
+  expect(screen.queryByText('A short day.')).not.toBeInTheDocument()
+  rerender(card(2))
+  expect(screen.getByText('A short day.')).toBeInTheDocument()
+
+  rerender(card(1))
+  fireEvent.click(screen.getByRole('button', { name: 'Expand AI briefing' }))
+  expect(screen.getByText('A short day.')).toBeInTheDocument()
 })
 
 test('leaves out empty risks and doubts', () => {

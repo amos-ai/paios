@@ -84,7 +84,7 @@ The design decisions and stages for turning the PAIOS frontend into a personal c
 - **The two orbits move against each other,** using two named animations. A separate direction class was overwritten by the animation's own setting.
 
 ### Assistant status
-- It shows only what is true: checking, online or unreachable, from the existing health check. Since M5, the button that generates the AI briefing is below it, with a notice of what is sent and to whom.
+- It shows only what is true: checking, online or unreachable, from the existing health check. Since M5, the button that generates the AI briefing is below it, with a tooltip that says what is sent and to whom.
 - **The panel has its own wording** instead of reusing `SystemStatus`: "Connecting…", "Systems offline", or a greeting with "What should we focus on today?" A question stays true when the dashboard itself fails to load. The header already announces the change, and a second copy would make screen readers say it twice.
 - **The panel sits outside `DashboardPage`,** so it still shows the state when the dashboard cannot load.
 - **The orb can look idle, listening, thinking or responding, and the app uses idle and, while a briefing is being generated, thinking.** The other two are unused. While developing, `#orb` shows all of them; that page is not part of the built app.
@@ -92,7 +92,7 @@ The design decisions and stages for turning the PAIOS frontend into a personal c
 - The greeting checks the hour once a minute, so it stays right in a tab left open all day.
 
 ### Command bar and shortcuts
-- The input is disabled, marked "Coming later", and says that commands are not available yet. It must not look as if it understands language.
+- The input is disabled and marked "coming later". It must not look as if it understands language.
 - The shortcuts are plain links to existing pages, in a bar at the bottom of the dashboard.
 
 ### Reference image

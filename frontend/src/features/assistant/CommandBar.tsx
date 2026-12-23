@@ -1,13 +1,5 @@
-import { useId } from 'react'
-
-/** Dims the orb's platform where its edge passes behind small text. */
-export function Shade({ children }: { children: string }) {
-  return <span className="rounded bg-canvas/80 shadow-[0_0_0.5rem_0.25rem] shadow-canvas/80">{children}</span>
-}
-
 /** Holds the place where commands will live. It is disabled, so it cannot seem to understand anything. */
 export default function CommandBar() {
-  const id = useId()
   return (
     <div>
       <div className="lit glass flex h-14 items-center gap-4 rounded-full pr-2 pl-5 xl:h-[4.5rem] xl:gap-3 2xl:gap-6 xl:pr-3.5 xl:pl-7">
@@ -17,7 +9,6 @@ export default function CommandBar() {
         <input
           disabled
           aria-label="Command"
-          aria-describedby={id}
           placeholder="Ask PAIOS (coming later)"
           className="w-full min-w-0 cursor-not-allowed bg-transparent placeholder:text-muted 2xl:text-lg"
         />
@@ -30,9 +21,6 @@ export default function CommandBar() {
           </svg>
         </span>
       </div>
-      <p id={id} className="mt-2.5 px-5 text-muted xl:px-7">
-        <Shade>Commands are not available yet. The shortcuts below work.</Shade>
-      </p>
     </div>
   )
 }

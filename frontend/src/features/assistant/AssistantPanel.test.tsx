@@ -15,11 +15,10 @@ test.each<[BackendStatus, RegExp]>([
   ['checking', /Connecting…/],
   ['online', /Good (morning|afternoon|evening)/],
   ['unreachable', /Systems offline/],
-])('says in words that it is %s, and that AI does not choose the focus', (status, headline) => {
+])('says in words that it is %s', (status, headline) => {
   const { container } = render(<AssistantPanel status={status} briefing={briefingState()} />)
 
   expect(screen.getByRole('region', { name: 'Assistant' })).toHaveTextContent(headline)
-  expect(screen.getByText('Focus is chosen by fixed rules, not by AI.')).toBeInTheDocument()
   // The drawings repeat the state as decoration, so screen readers skip them.
   container.querySelectorAll('svg').forEach((svg) => expect(svg).toHaveAttribute('aria-hidden', 'true'))
 })
@@ -37,7 +36,7 @@ test('shows that commands do not work yet', () => {
 
   const input = screen.getByRole('textbox', { name: 'Command' })
   expect(input).toBeDisabled()
-  expect(input).toHaveAccessibleDescription(/Commands are not available yet/)
+  expect(input).toHaveAttribute('placeholder', 'Ask PAIOS (coming later)')
 })
 
 test('greets by the hour', () => {

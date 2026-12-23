@@ -1,7 +1,9 @@
-import { useId } from 'react'
 import { BUTTON } from '../../components/styles.ts'
 import type { BackendStatus } from '../../hooks/useBackendStatus.ts'
 import type { BriefingState } from '../../hooks/useBriefing.ts'
+
+/** Shown when you point at the button. Change it together with the provider, the model or what is sent. */
+const SENT = 'Sends task titles and project names to OpenRouter and NVIDIA. Keep personal and client details out of them.'
 
 interface Props {
   status: BackendStatus
@@ -17,8 +19,8 @@ export default function BriefingControl({ status, state }: Props) {
       <Offer status={status} state={state} />
       {/* Always there, so that screen readers announce what appears in it. */}
       <p role="status" className="empty:hidden">
-        {generating && 'Writing your briefing. This can take up to a few minutes. You can use the other pages meanwhile.'}
-        {justWritten && 'Your briefing is ready, further down this page.'}
+        {generating && 'Writing your briefing…'}
+        {justWritten && <span className="sr-only">Your briefing is ready.</span>}
       </p>
       {failure && (
         <p role="alert" className="text-danger">
@@ -30,7 +32,6 @@ export default function BriefingControl({ status, state }: Props) {
 }
 
 function Offer({ status, state }: Props) {
-  const noticeId = useId()
   const { latest, error, generating } = state
 
   if (status !== 'online') return <p>AI briefing: needs the backend.</p>
@@ -53,19 +54,11 @@ function Offer({ status, state }: Props) {
   }
   const again = latest.briefing?.date === latest.today
   return (
-    <>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <button type="button" className={`${BUTTON} text-ink`} disabled={generating} aria-describedby={noticeId} onClick={state.generate}>
-          {again ? 'Generate a new briefing' : 'Generate briefing'}
-        </button>
-        <span className="text-sm">{latest.remainingToday} left today</span>
-      </div>
-      {/* Must match what the backend sends and where. Change it together with the provider or the model. */}
-      <p id={noticeId} className="!text-xs">
-        Sends the titles, projects, areas, priorities, statuses and dates of your focus, urgent and blocked tasks, and
-        some counts, to OpenRouter and NVIDIA. NVIDIA may use them to improve its AI, so keep personal and client details
-        out of task and project names.
-      </p>
-    </>
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <button type="button" title={SENT} className={`${BUTTON} bg-canvas/80 text-ink`} disabled={generating} onClick={state.generate}>
+        {again ? 'Generate a new briefing' : 'Generate briefing'}
+      </button>
+      <span className="text-sm">{latest.remainingToday} left today</span>
+    </div>
   )
 }

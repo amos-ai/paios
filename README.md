@@ -2,7 +2,7 @@
 
 A single-user productivity and decision-support app. Design and milestones: [docs/spec.md](docs/spec.md).
 
-**Status:** M5 (projects, tasks, daily planning and reviews, focus, dashboard and an AI daily briefing, in the dark design described in [docs/jarvis.md](docs/jarvis.md)). The briefing awaits its final review. Use it at http://localhost:5173.
+**Status:** M5 (projects, tasks, daily planning and reviews, focus, dashboard and an AI daily briefing, in the dark design described in [docs/jarvis.md](docs/jarvis.md)). Use it at http://localhost:5173.
 
 ## Requirements
 Java 25, Node 22.12 or newer, PostgreSQL 18.
@@ -74,7 +74,7 @@ The same picks appear as suggestions when you edit a plan, judged on the day you
 
 **The free model is for development and testing only.** Its terms forbid personal and confidential data, and NVIDIA may use what is sent to improve its models. Keep such details out of task and project names.
 
-**Limits:** five saved briefings a day, one at a time. It usually takes seconds, and about three minutes at worst. The latest briefing stays on the dashboard, which says so when it is from an earlier day or your focus has changed since.
+**Limits:** five saved briefings a day, one at a time. It usually takes seconds, and about three minutes at worst. The latest briefing stays on the dashboard, where you can minimize it. It says when it is from an earlier day or your focus has changed since.
 
 | Method and path | Purpose |
 |---|---|
