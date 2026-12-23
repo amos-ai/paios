@@ -313,7 +313,7 @@ flowchart LR
     fe --> api["api/"]
     fe --> shell["shell/<br/>layout, navigation, status"]
     fe --> hooks["hooks/"]
-    fe --> features["features/<br/>assistant, dashboard, day, history, projects, tasks;<br/>later briefing"]
+    fe --> features["features/<br/>assistant, dashboard, day, history, projects, tasks, briefing"]
     fe --> components["components/"]
 
     classDef built fill:#dcfce7,stroke:#15803d,color:#14532d
@@ -367,7 +367,7 @@ flowchart LR
         M45["M4.5 Visual redesign<br/>not estimated<br/><b>built</b>"]
     end
     subgraph now["In progress"]
-        M5["M5 AI briefing<br/>4-5 h<br/><b>backend built</b>"]
+        M5["M5 AI briefing<br/>4-5 h<br/><b>built, in review</b>"]
     end
     subgraph next["Planned"]
         direction LR

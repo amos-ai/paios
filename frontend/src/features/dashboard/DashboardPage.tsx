@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import type { Briefing } from '../../api/briefings.ts'
 import { addTaskToDay, getDashboard, type FocusItem } from '../../api/dashboard.ts'
 import { getToday, type Day, type DayItem } from '../../api/days.ts'
 import { listTasks, setTaskStatus } from '../../api/tasks.ts'
@@ -6,6 +7,7 @@ import LoadError from '../../components/LoadError.tsx'
 import { MESSAGE } from '../../components/styles.ts'
 import { useLoad } from '../../hooks/useLoad.ts'
 import { useTickStatus } from '../../hooks/useTickStatus.ts'
+import BriefingCard from '../briefing/BriefingCard.tsx'
 import AreaPanel from './AreaPanel.tsx'
 import AttentionPanel from './AttentionPanel.tsx'
 import FocusPanel from './FocusPanel.tsx'
@@ -14,6 +16,8 @@ import PlanCard from './PlanCard.tsx'
 interface Props {
   /** The server's date as last read. When it moves past the date shown here, everything loads again. */
   serverToday?: string
+  /** The latest AI briefing. Nothing here depends on it. */
+  briefing?: Briefing
 }
 
 /** A tick on its way to the server. Once saved, it counts until the plan it was made on is replaced. */
@@ -28,7 +32,7 @@ interface Tick {
 const getOpenTasks = () => listTasks({ sort: 'DUE_DATE' })
 
 /** Loads everything and shares it out: the widgets never load anything themselves. */
-export default function DashboardPage({ serverToday }: Props) {
+export default function DashboardPage({ serverToday, briefing }: Props) {
   const { data, error, reload } = useLoad(getDashboard)
   // The dashboard has only the plan's counts. The tasks come from the day, and the rest works without them.
   const day = useLoad(getToday)
@@ -117,6 +121,11 @@ export default function DashboardPage({ serverToday }: Props) {
   return (
     <>
       <FocusPanel data={data} busy={adding} error={actionError?.card === 'focus' ? actionError.text : null} onAdd={(item) => add(item, data.today)} />
+      {briefing && (
+        <div className="grid min-w-0 xl:col-span-2">
+          <BriefingCard briefing={briefing} today={data.today} focusIds={data.focus.map((item) => item.task.id)} />
+        </div>
+      )}
       <div className="grid gap-5 md:grid-cols-2 xl:col-span-2 xl:min-h-[18.9rem] xl:grid-cols-[minmax(0,445fr)_minmax(0,347fr)_minmax(0,475fr)]">
         <PlanCard
           plan={data.plan}

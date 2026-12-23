@@ -3,7 +3,7 @@
 ## Context
 PAIOS is a single-user productivity app that tracks projects and tasks, supports daily planning and reviews, and will produce an AI daily briefing that respects a fixed priority hierarchy. M0 to M4 are built, and so is M4.5, a visual redesign. M5, the briefing, is in progress. The order of milestones changed after M2: daily planning and reviews became M3.
 
-**Current state:** M0 to M4.5 are merged into `main`. M5 is on `m5-dev-ai-briefing`: the backend is built (AI layer, prompt, checks, `daily_briefings` and the API). The screen is next. The project runs on Java 25 with the Maven 3.10.2 wrapper, Node 24 and PostgreSQL 18, which runs locally with a `paios` database for the app and `paios_test` for tests (`scripts/setup-db.sh` creates both). `psql` is not on the PATH, so the setup script finds PostgreSQL's own copy. Docker is not used.
+**Current state:** M0 to M4.5 are merged into `main`. M5 is on `m5-dev-ai-briefing`: the backend is built (AI layer, prompt, checks, `daily_briefings` and the API). The screen is built too: button, notice and briefing card. The full checks and final review remain. The project runs on Java 25 with the Maven 3.10.2 wrapper, Node 24 and PostgreSQL 18, which runs locally with a `paios` database for the app and `paios_test` for tests (`scripts/setup-db.sh` creates both). `psql` is not on the PATH, so the setup script finds PostgreSQL's own copy. Docker is not used.
 
 ## 1. Requirements analysis
 
@@ -76,7 +76,7 @@ The provider is hidden behind `AiClient`, so changing it does not touch the focu
 
 **In:** project and task CRUD, statuses and priorities, due dates, daily plans and reviews with history, dashboard, focus policy, daily briefing with history.
 
-**"AI Chief of Staff" in the MVP means the daily briefing.** No chat. The dashboard already has an assistant panel, but it only greets you, shows whether the backend is reachable and says that the briefing is not available yet. Its command input is disabled.
+**"AI Chief of Staff" in the MVP means the daily briefing.** No chat. The dashboard's assistant panel greets you, shows whether the backend is reachable and has the button that generates a briefing, with a notice of what is sent and to whom. Its command input is disabled. The briefing is a wide card under the top row, shown only once one exists. It is marked as written by AI, and says when it is from an earlier day or the focus has changed since.
 
 **Out:** authentication, deployment, goals module, recurring tasks, calendar and email integration, notifications, scheduled generation, analytics beyond planned-task completion, trading data or advice.
 
@@ -203,7 +203,7 @@ paios/
     src/
       api/          # typed client and DTO types
       shell/        # layout, navigation, backend status
-      features/     # assistant/ dashboard/ day/ history/ projects/ tasks/, later briefing/
+      features/     # assistant/ dashboard/ day/ history/ projects/ tasks/ briefing/
       components/   # shared UI and styles
       hooks/        # loading, saving, URL hash, backend status
 ```
