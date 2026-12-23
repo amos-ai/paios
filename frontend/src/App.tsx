@@ -1,3 +1,4 @@
+import OrbStates from './features/assistant/OrbStates.tsx'
 import AssistantPanel from './features/assistant/AssistantPanel.tsx'
 import Shortcuts from './features/assistant/Shortcuts.tsx'
 import DashboardPage from './features/dashboard/DashboardPage.tsx'
@@ -15,13 +16,15 @@ export default function App() {
   const hash = useHash()
   const route = parseRoute(hash)
 
+  if (import.meta.env.DEV && hash === '#orb') return <OrbStates />
+
   return (
     <AppShell page={route.page} status={status}>
       {route.page === 'dashboard' && (
         // The assistant is outside the page, so it still shows the state when the dashboard cannot load.
         <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_18rem] xl:gap-y-9">
           {/* Centred beside the focus card, up to a height: a very tall card must not push it off the screen. */}
-          <div className="grid min-w-0 items-center xl:max-h-[42rem] xl:self-stretch">
+          <div className="grid min-w-0 items-center xl:items-start xl:max-h-[42rem] xl:self-stretch">
             <AssistantPanel status={status} />
           </div>
           <DashboardPage onRetry={recheck} />

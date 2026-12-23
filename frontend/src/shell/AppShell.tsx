@@ -43,8 +43,8 @@ export default function AppShell({ page, status, children }: Props) {
         </div>
       </header>
       <Ribbon />
-      {/* Above the ribbon. Not positioned on a phone, where the top bar belongs beside the logo. */}
-      <div className="min-w-0 md:relative md:z-2 flex-1 md:pt-8 md:pr-6 md:pl-[2.125rem]">
+      {/* Above the ribbon, and clipped so the orb's trails stay off the menu. Not positioned on a phone, where the top bar belongs beside the logo. */}
+      <div className="min-w-0 flex-1 md:relative md:z-2 md:overflow-x-clip md:pt-8 md:pr-6 md:pl-[2.125rem]">
         <TopBar status={status} />
         <main
           ref={main}

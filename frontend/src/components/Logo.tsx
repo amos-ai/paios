@@ -1,8 +1,8 @@
 import { useId } from 'react'
 
-/** The PAIOS wings, drawn in a 100 by 100 box. */
-export const WING =
-  'M10 22C30 26 45 36 49 58L50 84C46 66 40 56 30 46C22 38 15 32 10 22ZM90 22C70 26 55 36 51 58L50 84C54 66 60 56 70 46C78 38 85 32 90 22Z'
+/** The PAIOS wings, in the coordinates of the orb drawing: centred on 551, 249. */
+export const WINGS =
+  'M494 209C516 215 531 224 540 241C547 255 549 270 551 289C540 277 534 259 524 243C515 230 505 219 494 209ZM609 209C587 215 572 224 563 241C556 255 554 270 552 289C563 277 569 259 579 243C588 230 598 219 609 209Z'
 
 /** The orb in small. */
 export default function Logo({ className }: { className: string }) {
@@ -30,7 +30,7 @@ export default function Logo({ className }: { className: string }) {
         <ellipse cx="50" cy="50" rx="39" ry="31" transform="rotate(-35 50 50)" />
         <ellipse cx="50" cy="50" rx="39" ry="34" transform="rotate(40 50 50)" />
       </g>
-      <path d={WING} fill="#a8ecff" transform="translate(29 30) scale(0.42)" />
+      <path d={WINGS} fill="#a8ecff" transform="translate(-154.4 -41) scale(0.37)" />
     </svg>
   )
 }

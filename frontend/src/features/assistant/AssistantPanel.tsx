@@ -26,16 +26,16 @@ export default function AssistantPanel({ status }: { status: BackendStatus }) {
   return (
     <section
       aria-label="Assistant"
-      className="grid min-w-0 grid-cols-[auto_1fr] items-center gap-x-4 gap-y-4 md:gap-x-8"
+      className="grid min-w-0 grid-cols-[auto_1fr] items-center gap-x-4 gap-y-4 md:gap-x-10 xl:grid-cols-[56.5%_1fr] xl:gap-x-0"
     >
-      <Orb status={status} className="w-32 md:row-span-2 md:w-44 lg:w-80 xl:w-72 2xl:w-[26rem]" />
+      <Orb status={status} className="w-28 md:row-span-2 md:mx-6 md:w-44 lg:w-56 xl:mx-0 xl:-mt-[1.8rem] xl:ml-[30.5%] xl:w-[60.4%]" />
       {/* Not a live region: the header already announces the same change. */}
-      <div className="min-w-0 md:self-end">
+      <div className="relative min-w-0 md:self-end">
         <p className="text-2xl font-light md:text-4xl">{headline}</p>
         <p className="mt-1 text-muted md:mt-2 md:text-lg">{detail}</p>
         <p className="mt-1 text-sm text-muted">Focus is chosen by fixed rules. AI briefing: not available yet.</p>
       </div>
-      <div className="max-md:col-span-2 md:self-start">
+      <div className="relative max-md:col-span-2 md:self-start">
         <CommandBar />
       </div>
     </section>

@@ -16,7 +16,7 @@ The design decisions and stages for turning the PAIOS frontend into a personal c
 | 5 | Command bar, and the layout from the reference image | Done |
 | 6 | Remaining pages, accessibility, documentation | Done |
 | 7 | Match the reference: frame | Done |
-| 8 | Match the reference: orb and its states | Planned |
+| 8 | Match the reference: orb and its states | Built, awaiting review |
 | 9 | Match the reference: hero and focus card | Planned |
 | 10 | Match the reference: three cards and bottom bar | Planned |
 | 11 | Match the reference: other widths, pages, final check | Planned |
@@ -78,14 +78,15 @@ The design decisions and stages for turning the PAIOS frontend into a personal c
 
 - Only `transform` and `opacity` are animated, and motion stops when the system asks for reduced motion.
 - The orb is decoration and hidden from screen readers. The state is always written as text beside it.
-- **A thin beam joins the orb to the platform,** so the orb looks projected from it.
+- **It is drawn in the pixel coordinates of the reference image,** so any point can be compared with it directly. Its box is only as large as the sphere; the trails and the light reach outside it.
+- **A beam joins the orb to the platform,** so the orb looks projected from it.
 - **The two orbits move against each other,** using two named animations. A separate direction class was overwritten by the animation's own setting.
 
 ### Assistant status
 - It shows only what is true: checking, online or unreachable, from the existing health check. Beside it: "AI briefing: not available yet".
 - **The panel has its own wording** instead of reusing `SystemStatus`: "Connecting…", "Systems offline", or a greeting with "PAIOS is connected to its backend." That line stays true when the dashboard itself fails to load. The header already announces the change, and a second copy would make screen readers say it twice.
 - **The panel sits outside `DashboardPage`,** so it still shows the state when the dashboard cannot load.
-- There are no "thinking" or "listening" states until M5 provides them.
+- **The orb can look idle, listening, thinking or responding, but the app only uses idle.** The others are ready for M5. While developing, `#orb` shows all of them; that page is not part of the built app.
 - The health check runs on load and again when the window regains focus, so it does not go stale in an open tab. "Try again" on the dashboard also repeats it.
 - The greeting checks the hour once a minute, so it stays right in a tab left open all day.
 
@@ -200,6 +201,13 @@ The first version followed the reference loosely. These stages make it the speci
 - **Left out:** Settings, Analytics and notifications, because they do not exist.
 - **Tests:** one new test for the date and the badge. Existing ones follow the new wording.
 - **Result:** the sidebar, date, badge and columns are within 4 px of the reference. Card heights follow in stages 9 and 10.
+
+**Stage 8, orb (built, awaiting review)**
+- **Objective:** the reference's glass sphere, trails, stars and rippled platform, as a live drawing with four states.
+- **Files:** `features/assistant/{Orb,OrbStates,AssistantPanel}.tsx`, `components/Logo.tsx`, `index.css`, `App.tsx`, `shell/AppShell.tsx`.
+- **SVG was enough,** so the canvas alternative was not needed. Soft light comes from gradients and wide faint lines instead of blur filters, which would be redrawn on every frame.
+- **Tests:** one per state, and two showing that nothing moves without a backend.
+- **Result:** 60 frames a second in Chromium with sample data. Still with reduced motion on and when offline.
 
 ## Checks
 
