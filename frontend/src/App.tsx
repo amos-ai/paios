@@ -1,54 +1,53 @@
-import { useEffect, useState } from 'react'
-import { isBackendUp } from './api/health.ts'
+import OrbStates from './features/assistant/OrbStates.tsx'
+import AssistantPanel from './features/assistant/AssistantPanel.tsx'
+import Shortcuts from './features/assistant/Shortcuts.tsx'
 import DashboardPage from './features/dashboard/DashboardPage.tsx'
 import DayPage from './features/day/DayPage.tsx'
 import HistoryPage from './features/history/HistoryPage.tsx'
 import ProjectsPage from './features/projects/ProjectsPage.tsx'
 import TasksPage from './features/tasks/TasksPage.tsx'
+import { useBackendStatus } from './hooks/useBackendStatus.ts'
 import { useHash } from './hooks/useHash.ts'
+import { RecheckContext } from './hooks/useRecheck.ts'
+import { useToday } from './hooks/useToday.ts'
 import { parseRoute } from './routes.ts'
-
-const PAGES = [
-  { page: 'dashboard', hash: '#dashboard', name: 'Dashboard' },
-  { page: 'day', hash: '#today', name: 'Today' },
-  { page: 'history', hash: '#history', name: 'History' },
-  { page: 'projects', hash: '#projects', name: 'Projects' },
-  { page: 'tasks', hash: '#tasks', name: 'Tasks' },
-]
+import AppShell from './shell/AppShell.tsx'
 
 export default function App() {
-  const [up, setUp] = useState<boolean | null>(null)
+  const { status, recheck } = useBackendStatus()
+  const { today, reload: reloadToday } = useToday()
   const hash = useHash()
   const route = parseRoute(hash)
 
-  useEffect(() => {
-    isBackendUp().then(setUp)
-  }, [])
+  if (import.meta.env.DEV && hash === '#orb') return <OrbStates />
+
+  function recheckAll() {
+    recheck()
+    reloadToday()
+  }
 
   return (
-    <main className="mx-auto max-w-3xl p-8">
-      <h1 className="text-2xl font-semibold">PAIOS</h1>
-      <p role="status" className="mt-2 text-slate-600">
-        {up === null ? 'Checking backend…' : up ? 'Backend is up' : 'Backend is unreachable'}
-      </p>
-      <nav aria-label="Pages" className="mt-4 flex flex-wrap gap-x-4 border-b border-slate-200 text-sm sm:text-base">
-        {PAGES.map(({ page, hash, name }) => (
-          <a
-            key={hash}
-            href={hash}
-            aria-current={route.page === page ? 'page' : undefined}
-            className="border-b-2 border-transparent pb-2 text-slate-600 aria-[current=page]:border-slate-900 aria-[current=page]:font-medium aria-[current=page]:text-slate-900"
-          >
-            {name}
-          </a>
-        ))}
-      </nav>
-      {route.page === 'dashboard' && <DashboardPage />}
-      {/* The key gives each date a fresh page, so nothing typed for one day reaches another. */}
-      {route.page === 'day' && <DayPage key={hash} date={route.date} carry={route.carry} />}
-      {route.page === 'history' && <HistoryPage />}
-      {route.page === 'projects' && <ProjectsPage />}
-      {route.page === 'tasks' && <TasksPage />}
-    </main>
+    <RecheckContext value={recheckAll}>
+      <AppShell page={route.page} status={status} today={today}>
+        {route.page === 'dashboard' && (
+          // The assistant is outside the page, so it still shows the state when the dashboard cannot load.
+          <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_18rem] xl:gap-y-[1.6rem]">
+            {/* Centred beside the focus card, up to a height: a very tall card must not push it off the screen. */}
+            <div className="grid min-w-0 items-center xl:items-start xl:max-h-[42rem] xl:self-stretch">
+              <AssistantPanel status={status} />
+            </div>
+            <DashboardPage serverToday={today} />
+            <div className="xl:col-span-2 xl:mx-11 xl:mt-[1.15rem]">
+              <Shortcuts />
+            </div>
+          </div>
+        )}
+        {/* The key gives each date a fresh page, so nothing typed for one day reaches another. */}
+        {route.page === 'day' && <DayPage key={hash} date={route.date} carry={route.carry} serverToday={today} />}
+        {route.page === 'history' && <HistoryPage />}
+        {route.page === 'projects' && <ProjectsPage />}
+        {route.page === 'tasks' && <TasksPage />}
+      </AppShell>
+    </RecheckContext>
   )
 }

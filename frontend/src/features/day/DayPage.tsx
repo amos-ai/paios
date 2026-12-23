@@ -1,13 +1,15 @@
 import { useState } from 'react'
 import { setAchieved, type DayItem } from '../../api/days.ts'
 import { setTaskStatus } from '../../api/tasks.ts'
-import { BUTTON, PRIMARY_BUTTON } from '../../components/styles.ts'
+import LoadError from '../../components/LoadError.tsx'
+import { BUTTON, MESSAGE, PRIMARY_BUTTON, TITLE } from '../../components/styles.ts'
 import { addDays, formatDay } from '../../dates.ts'
 import CarryEditor from './CarryEditor.tsx'
 import { planEntries } from './plan.ts'
 import PlanEditor from './PlanEditor.tsx'
 import PlanView from './PlanView.tsx'
 import ReviewForm from './ReviewForm.tsx'
+import { useTickStatus } from '../../hooks/useTickStatus.ts'
 import { useDay } from './useDay.ts'
 
 interface Props {
@@ -15,11 +17,14 @@ interface Props {
   date?: string
   /** Open the editor with the previous day's unfinished tasks. */
   carry?: boolean
+  /** The server's date as last read, which can be newer than this page. */
+  serverToday?: string
 }
 
-export default function DayPage({ date, carry = false }: Props) {
+export default function DayPage({ date, carry = false, serverToday }: Props) {
   const { day, error, reload } = useDay(date)
   const [editing, setEditing] = useState(carry)
+  const tickStatus = useTickStatus()
   const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
 
@@ -38,7 +43,8 @@ export default function DayPage({ date, carry = false }: Props) {
 
   function toggle(item: DayItem) {
     // The task module does the work; the day is only reloaded.
-    act(item.title, () => setTaskStatus(item.taskId!, item.status === 'DONE' ? 'TODO' : 'DONE'))
+    const status = tickStatus(item.taskId!, item.status, item.status !== 'DONE')
+    act(item.title, () => setTaskStatus(item.taskId!, status))
   }
 
   /** saved is the date written to, or null if nothing was. */
@@ -56,27 +62,23 @@ export default function DayPage({ date, carry = false }: Props) {
   }
 
   if (error) {
-    return (
-      <div role="alert" className="mt-8 text-sm text-red-700">
-        Could not load the day: {error}{' '}
-        <button type="button" className="underline" onClick={reload}>
-          Try again
-        </button>
-      </div>
-    )
+    return <LoadError boxed what="the day" error={error} onRetry={reload} />
   }
-  if (!day) return <p className="mt-8 text-slate-600">Loading the day…</p>
+  if (!day) return <p className={MESSAGE}>Loading the day…</p>
 
   const isToday = day.date === day.today
+  // A past day looks the same whatever today is.
+  const outdated = Boolean(serverToday && day.today < serverToday && day.date >= day.today)
 
   return (
-    <section aria-labelledby="day-heading" className="mt-8 space-y-4">
+    <section aria-labelledby="day-heading" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="day-heading" className="text-xl font-semibold">
+        <h2 id="day-heading" className={TITLE}>
           {isToday ? 'Today, ' : ''}
           {formatDay(day.date)}
         </h2>
-        <div className="flex flex-wrap items-center gap-2">
+        {/* Narrower on a phone, so the three controls fit on one line. */}
+        <div className="flex flex-wrap items-center gap-2 max-sm:gap-1.5 max-sm:*:px-2">
           <a className={BUTTON} href={`#day/${addDays(day.date, -1)}`}>
             Previous day
           </a>
@@ -102,8 +104,23 @@ export default function DayPage({ date, carry = false }: Props) {
         </div>
       </div>
 
+      {/* Never reloaded by itself: that could take away a plan being written. */}
+      {outdated && (
+        <div role="status" className="flex flex-wrap items-center gap-3 rounded-2xl border border-warning/40 bg-warning/10 p-4 text-sm">
+          <p>
+            The date has changed to {formatDay(serverToday!)}.
+            {editing && ' Your plan is still here. Save or cancel it first.'}
+          </p>
+          {!editing && (
+            <button type="button" className={BUTTON} onClick={reload}>
+              Update this page
+            </button>
+          )}
+        </div>
+      )}
+
       {actionError && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-danger">
           {actionError}
         </p>
       )}
@@ -133,7 +150,7 @@ export default function DayPage({ date, carry = false }: Props) {
               )}
             </div>
           ) : (
-            <p className="text-sm text-slate-600">Past plans are read-only.</p>
+            <p className="text-sm text-muted">Past plans are read-only.</p>
           )}
           <PlanView
             day={day}
@@ -148,7 +165,7 @@ export default function DayPage({ date, carry = false }: Props) {
       {day.reviewEditable ? (
         <ReviewForm day={day} />
       ) : (
-        <p className="text-sm text-slate-600">You can review this day once it arrives.</p>
+        <p className={MESSAGE}>You can review this day once it arrives.</p>
       )}
     </section>
   )

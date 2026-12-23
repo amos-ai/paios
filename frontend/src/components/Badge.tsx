@@ -1,9 +1,9 @@
 const TONES = {
-  neutral: 'bg-slate-100 text-slate-700',
-  blue: 'bg-blue-100 text-blue-800',
-  green: 'bg-green-100 text-green-800',
-  amber: 'bg-amber-100 text-amber-800',
-  red: 'bg-red-100 text-red-800',
+  neutral: 'bg-raised text-ink',
+  blue: 'bg-accent/15 text-accent',
+  green: 'bg-success/15 text-success',
+  amber: 'bg-warning/15 text-warning',
+  red: 'bg-danger/15 text-danger',
 }
 
 export type Tone = keyof typeof TONES

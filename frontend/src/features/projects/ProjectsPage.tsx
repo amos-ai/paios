@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { archiveProject, deleteProject, type Project } from '../../api/projects.ts'
-import { PRIMARY_BUTTON } from '../../components/styles.ts'
+import LoadError from '../../components/LoadError.tsx'
+import { MESSAGE, PRIMARY_BUTTON, TITLE } from '../../components/styles.ts'
 import ProjectForm from './ProjectForm.tsx'
 import ProjectList from './ProjectList.tsx'
 import ProjectSummary from './ProjectSummary.tsx'
@@ -45,15 +46,16 @@ export default function ProjectsPage() {
   }
 
   return (
-    <section aria-labelledby="projects-heading" className="mt-8 space-y-4">
+    <section aria-labelledby="projects-heading" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="projects-heading" className="text-xl font-semibold">
+        <h2 id="projects-heading" className={TITLE}>
           {showArchived ? 'Archived projects' : 'Projects'}
         </h2>
         <div className="flex items-center gap-4">
-          <label className="flex items-center gap-2 text-sm">
+          <label className="flex min-h-8 items-center gap-2 text-sm">
             <input
               type="checkbox"
+              className="size-4"
               checked={showArchived}
               onChange={(e) => {
                 setShowArchived(e.target.checked)
@@ -72,7 +74,7 @@ export default function ProjectsPage() {
         </div>
       </div>
 
-      {showArchived && <p className="text-sm text-slate-600">To restore a project, edit it and change its status.</p>}
+      {showArchived && <p className="text-sm text-muted">To restore a project, edit it and change its status.</p>}
 
       {editing && (
         <ProjectForm
@@ -85,25 +87,20 @@ export default function ProjectsPage() {
       )}
 
       {actionError && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-danger">
           {actionError}
         </p>
       )}
 
       {error ? (
-        <div role="alert" className="text-sm text-red-700">
-          Could not load projects: {error}{' '}
-          <button type="button" className="underline" onClick={reload}>
-            Try again
-          </button>
-        </div>
+        <LoadError boxed what="projects" error={error} onRetry={reload} />
       ) : !projects ? (
-        <p className="text-slate-600">Loading projects…</p>
+        <p className={MESSAGE}>Loading projects…</p>
       ) : (
         <>
           {!showArchived && <ProjectSummary projects={projects} />}
           {projects.length === 0 ? (
-            <p className="text-slate-600">{showArchived ? 'No archived projects.' : 'No projects yet.'}</p>
+            <p className={MESSAGE}>{showArchived ? 'No archived projects.' : 'No projects yet.'}</p>
           ) : (
             <ProjectList
               projects={projects}

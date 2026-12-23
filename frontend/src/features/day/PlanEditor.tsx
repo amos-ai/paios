@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { getToday, savePlan, type Day } from '../../api/days.ts'
 import { listTasks, type Task } from '../../api/tasks.ts'
 import { Field, FormPanel } from '../../components/Form.tsx'
-import { BUTTON } from '../../components/styles.ts'
+import { BUTTON, INNER_LIST } from '../../components/styles.ts'
 import { formatDay } from '../../dates.ts'
 import { useSave } from '../../hooks/useSave.ts'
 import { mergeDraft, toPlanEntry, type PlanEntry } from './plan.ts'
@@ -75,23 +75,23 @@ export default function PlanEditor({ day, initial, onSaved, onCancel }: Props) {
       onCancel={onCancel}
     >
       {ended && (
-        <div role="alert" className="rounded border border-amber-300 bg-amber-50 p-3 text-sm">
+        <div role="alert" className="rounded border border-warning/40 bg-warning/10 p-3 text-sm">
           <p>This day has ended, so its plan can no longer be changed. Your draft is still here.</p>
           <button type="button" className={`${BUTTON} mt-2`} onClick={moveToToday}>
             Move my draft to today
           </button>
-          {moveError && <p className="mt-2 text-red-700">Could not load today: {moveError}</p>}
+          {moveError && <p className="mt-2 text-danger">Could not load today: {moveError}</p>}
         </div>
       )}
       {target !== day && (
-        <p role="status" className="text-sm text-slate-600">
+        <p role="status" className="text-sm text-muted">
           Your draft is now with today's plan. Check it, then save.
           {dropped.length > 0 && ` Left out as finished or no longer plannable: ${dropped.join('; ')}.`}
           {leftOut.length > 0 && ` No free outcome for: ${leftOut.join('; ')}`}
         </p>
       )}
 
-      <p className="text-sm text-slate-600">
+      <p className="text-sm text-muted">
         Outcomes are results in your own words. Tasks are picked from your task list below.
       </p>
 
@@ -109,14 +109,14 @@ export default function PlanEditor({ day, initial, onSaved, onCancel }: Props) {
       ))}
 
       {entries.length === 0 ? (
-        <p className="text-sm text-slate-600">No tasks chosen yet.</p>
+        <p className="text-sm text-muted">No tasks chosen yet.</p>
       ) : (
-        <ol aria-label="Chosen tasks" className="divide-y divide-slate-200 rounded border border-slate-200 bg-white">
+        <ol aria-label="Chosen tasks" className={INNER_LIST}>
           {entries.map((entry, index) => (
-            <li key={entry.taskId} className="flex flex-wrap items-center justify-between gap-2 p-2">
-              <div className="min-w-0 flex-1">
+            <li key={entry.taskId} className="flex flex-wrap items-center justify-between gap-2 p-3">
+              <div className="min-w-0 flex-1 max-sm:basis-full">
                 <p className="break-words">{entry.title}</p>
-                <p className="text-sm break-all text-slate-600">{entry.projectName}</p>
+                <p className="text-sm break-all text-muted">{entry.projectName}</p>
               </div>
               <div className="flex gap-1">
                 <button

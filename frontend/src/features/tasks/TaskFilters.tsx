@@ -2,6 +2,7 @@ import { PRIORITIES, type Project } from '../../api/projects.ts'
 import { TASK_SORTS, TASK_STATUSES } from '../../api/tasks.ts'
 import { Field } from '../../components/Form.tsx'
 import { PRIORITY_LABELS } from '../../components/priority.ts'
+import { CARD } from '../../components/styles.ts'
 import type { Filters } from './filters.ts'
 import { SORT_LABELS, TASK_STATUS_LABELS } from './labels.ts'
 
@@ -18,7 +19,7 @@ export default function TaskFilters({ filters, projects, onChange }: Props) {
   })
 
   return (
-    <fieldset className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <fieldset className={`${CARD} grid grid-cols-2 gap-3 p-4 lg:grid-cols-4`}>
       <legend className="sr-only">Filter and sort tasks</legend>
       <Field label="Project">
         {(control) => (
