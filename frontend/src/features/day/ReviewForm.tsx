@@ -3,6 +3,7 @@ import { saveReview, type Day, type Review } from '../../api/days.ts'
 import { Field, FormPanel } from '../../components/Form.tsx'
 import { formatDay } from '../../dates.ts'
 import { useSave } from '../../hooks/useSave.ts'
+import { useUnsaved } from '../../unsaved.ts'
 
 const FIELDS: { name: keyof Review; label: string }[] = [
   { name: 'accomplishments', label: 'Accomplishments' },
@@ -19,8 +20,13 @@ export default function ReviewForm({ day }: { day: Day }) {
   // The draft starts from what was saved and is then the form's own.
   const [draft, setDraft] = useState(day.review)
   const [saved, setSaved] = useState(false)
+  const done = useUnsaved(draft)
   const { saving, failure, submit } = useSave(
-    () => saveReview(date, draft),
+    async () => {
+      await saveReview(date, draft)
+      // What was typed while it was being saved is still unsaved.
+      done(draft)
+    },
     () => setSaved(true),
   )
 

@@ -4,6 +4,7 @@ import { TASK_STATUSES, createTask, updateTask, type Task, type TaskInput } from
 import { Field, FormPanel, Options } from '../../components/Form.tsx'
 import { PRIORITY_LABELS } from '../../components/priority.ts'
 import { useSave } from '../../hooks/useSave.ts'
+import { useUnsaved } from '../../unsaved.ts'
 import { TASK_STATUS_LABELS } from './labels.ts'
 
 interface Props {
@@ -28,6 +29,7 @@ export default function TaskForm({ task, projects, defaultProjectId, onSaved, on
     status: task?.status ?? 'TODO',
     dueDate: task?.dueDate ?? '',
   })
+  useUnsaved(values)
   const { saving, failure, submit } = useSave(() => {
     // The selects are required, so the browser only submits allowed values.
     const input = {

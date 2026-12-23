@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.http.ProblemDetail;
+import org.springframework.transaction.CannotCreateTransactionException;
 
 class GlobalExceptionHandlerTest {
 
@@ -15,6 +16,14 @@ class GlobalExceptionHandlerTest {
 
         assertThat(problem.getStatus()).isEqualTo(404);
         assertThat(problem.getDetail()).isEqualTo("Project 7 was not found");
+    }
+
+    @Test
+    void aMissingDatabaseBecomes503WithoutDetails() {
+        ProblemDetail problem = handler.handleDatabaseDown(new CannotCreateTransactionException("jdbc password=secret"));
+
+        assertThat(problem.getStatus()).isEqualTo(503);
+        assertThat(problem.getDetail()).isEqualTo("The database cannot be reached. Check that PostgreSQL is running");
     }
 
     @Test

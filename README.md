@@ -2,10 +2,10 @@
 
 A single-user productivity and decision-support app. Design and milestones: [docs/spec.md](docs/spec.md).
 
-**Status:** M5 (projects, tasks, daily planning and reviews, focus, dashboard and an AI daily briefing, in the dark design described in [docs/jarvis.md](docs/jarvis.md)). Use it at http://localhost:5173.
+**Status:** M6 (projects, tasks, daily planning and reviews, focus, dashboard and an AI daily briefing, in the dark design described in [docs/jarvis.md](docs/jarvis.md)). Use it at http://localhost:5173.
 
 ## Requirements
-Java 25, Node 22.12 or newer, PostgreSQL 18.
+Java 25, Node 22.12 or newer, PostgreSQL 18. Use Chrome: other browsers were not tested.
 
 ## One-time setup
 ```sh
@@ -122,8 +122,29 @@ At most three outcomes of 200 characters and 50 tasks a day. Review fields hold 
 | `GET /api/dashboard` | Everything the dashboard shows |
 | `GET /api/focus?date=` | The picks for today (default) or a later day |
 
+## Backup and restore
+| Command | Purpose |
+|---|---|
+| `scripts/backup-db.sh` | Save everything to one file in `~/PAIOS-backups`. The newest 30 are kept |
+| `scripts/restore-db.sh <file>` | Replace everything with a backup. Stop the backend first. What was there is saved before |
+| `scripts/schedule-backup.sh` | Back up once a day by itself, on macOS. `--remove` turns it off |
+
+The files hold your reviews in readable form and are on the same disk as the database, so copy one to a safe place now and then. `PAIOS_BACKUP_DIR` chooses another folder: keep it outside the project, because the repository is public.
+
+## Troubleshooting
+| What you see | What to do |
+|---|---|
+| "Offline" or "Could not reach the server" | Start the backend, then return to the window |
+| "The database cannot be reached" | Start PostgreSQL. The backend reconnects by itself |
+| The backend stops with "password authentication failed" | `DB_PASSWORD` in `.env` differs from the one used with `setup-db.sh` |
+| The backend stops with "Port 8080 was already in use" | Another copy is running. Stop it first |
+| "AI briefing: not set up" | Set `OPENROUTER_API_KEY` in `.env` and restart the backend |
+| "The AI provider's request limit is reached" | Wait. The free model allows 20 requests a minute and 50 a day |
+| "The daily backup failed" | The reason is in `~/PAIOS-backups/daily.log`. After moving the project, run `schedule-backup.sh` again |
+
 ## Test
 ```sh
 cd backend && ./mvnw verify            # needs PostgreSQL and the paios_test database
 cd frontend && npm test && npm run build && npm run lint
 ```
+GitHub runs the same checks on every push, with its own empty database and no AI key.

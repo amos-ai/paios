@@ -61,9 +61,8 @@ export default function DayPage({ date, carry = false, serverToday }: Props) {
     else reload()
   }
 
-  if (error) {
-    return <LoadError boxed what="the day" error={error} onRetry={reload} />
-  }
+  const loadError = error && <LoadError boxed what="the day" error={error} onRetry={reload} />
+  if (!day && loadError) return loadError
   if (!day) return <p className={MESSAGE}>Loading the day…</p>
 
   const isToday = day.date === day.today
@@ -118,6 +117,8 @@ export default function DayPage({ date, carry = false, serverToday }: Props) {
           )}
         </div>
       )}
+
+      {loadError}
 
       {actionError && (
         <p role="alert" className="text-sm text-danger">

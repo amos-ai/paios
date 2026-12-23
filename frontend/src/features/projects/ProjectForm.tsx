@@ -11,6 +11,7 @@ import {
 import { Field, FormPanel, Options } from '../../components/Form.tsx'
 import { PRIORITY_LABELS } from '../../components/priority.ts'
 import { useSave } from '../../hooks/useSave.ts'
+import { useUnsaved } from '../../unsaved.ts'
 import { CATEGORY_LABELS, STATUS_LABELS } from './labels.ts'
 
 interface Props {
@@ -29,6 +30,7 @@ export default function ProjectForm({ project, onSaved, onCancel }: Props) {
     status: project?.status ?? '',
     objective: project?.objective ?? '',
   })
+  useUnsaved(values)
   const { saving, failure, submit } = useSave(() => {
     // The selects are required, so the browser only submits allowed values.
     const input = values as ProjectInput

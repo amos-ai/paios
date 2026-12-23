@@ -5,6 +5,7 @@ import { Field, FormPanel } from '../../components/Form.tsx'
 import { BUTTON, INNER_LIST } from '../../components/styles.ts'
 import { formatDay } from '../../dates.ts'
 import { useSave } from '../../hooks/useSave.ts'
+import { useUnsaved } from '../../unsaved.ts'
 import { mergeDraft, toPlanEntry, type PlanEntry } from './plan.ts'
 import SuggestedTasks from './SuggestedTasks.tsx'
 import TaskPicker from './TaskPicker.tsx'
@@ -31,9 +32,13 @@ export default function PlanEditor({ day, initial, onSaved, onCancel }: Props) {
   const [moveError, setMoveError] = useState<string | null>(null)
   // A task picked in the list counts, even if "Add" was not clicked.
   const planned = selected ? [...entries, toPlanEntry(selected)] : entries
+  const done = useUnsaved([outcomes, planned.map((entry) => entry.taskId)])
   const { saving, failure, submit, reset } = useSave(
     () => savePlan(target.date, { outcomes, taskIds: planned.map((entry) => entry.taskId) }),
-    () => onSaved(target.date),
+    () => {
+      done()
+      onSaved(target.date)
+    },
   )
   // The server refuses a plan with 409 only when its day is over.
   const ended = failure?.status === 409
@@ -72,7 +77,10 @@ export default function PlanEditor({ day, initial, onSaved, onCancel }: Props) {
       saving={saving}
       failure={failure}
       onSubmit={submit}
-      onCancel={onCancel}
+      onCancel={() => {
+        done()
+        onCancel()
+      }}
     >
       {ended && (
         <div role="alert" className="rounded border border-warning/40 bg-warning/10 p-3 text-sm">

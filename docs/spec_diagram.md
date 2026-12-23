@@ -2,7 +2,7 @@
 
 A visual companion to [spec.md](spec.md). If the two disagree, `spec.md` wins.
 
-**Legend**, where a diagram marks progress: solid green = built (M0 to M5), dashed grey = planned.
+**Legend**, where a diagram marks progress: solid green = built (M0 to M6).
 
 ## 1. Priority hierarchy
 
@@ -41,7 +41,6 @@ flowchart TB
     AI -->|HTTPS, structured output| PROVIDER
 
     classDef built fill:#dcfce7,stroke:#15803d,color:#14532d
-    classDef planned fill:#f1f5f9,stroke:#64748b,color:#0f172a,stroke-dasharray:5 5
     class UI,VITE,API,DB built
     class AI,PROVIDER built
 ```
@@ -69,7 +68,6 @@ flowchart TB
     planning --> task
 
     classDef built fill:#dcfce7,stroke:#15803d,color:#14532d
-    classDef planned fill:#f1f5f9,stroke:#64748b,color:#0f172a,stroke-dasharray:5 5
     class common,project,task,planning,priority,dashboard built
     class briefing built
 ```
@@ -286,7 +284,7 @@ All errors use `ProblemDetail`:
 | 409 | Conflict, no focus task, or a briefing already being generated |
 | 429 | Daily briefing cap |
 | 502 | AI call failed |
-| 503 | AI not configured, or its key refused |
+| 503 | AI not configured, or its key refused. Database not reachable |
 
 ## 9. Folder structure
 
@@ -294,7 +292,7 @@ All errors use `ProblemDetail`:
 flowchart LR
     root["paios/"]
     root --> docs["docs/"]
-    root --> scripts["scripts/<br/>database setup"]
+    root --> scripts["scripts/<br/>database setup, backup, restore"]
     root --> be["backend/src/main/"]
     root --> fe["frontend/src/"]
 
@@ -363,17 +361,12 @@ flowchart LR
         M4["M4 Focus policy,<br/>dashboard<br/>5-7 h<br/><b>built</b>"]
         M45["M4.5 Visual redesign<br/>not estimated<br/><b>built</b>"]
         M5["M5 AI briefing<br/>4-5 h<br/><b>built</b>"]
-    end
-    subgraph next["Planned"]
-        direction LR
-        M6["M6 Hardening<br/>3-4 h"]
+        M6["M6 Hardening<br/>3-4 h<br/><b>built</b>"]
     end
     M0 --> M1 --> M2 --> M3 --> M4 --> M45 --> M5 --> M6
 
     classDef built fill:#dcfce7,stroke:#15803d,color:#14532d
-    classDef planned fill:#f1f5f9,stroke:#64748b,color:#0f172a,stroke-dasharray:5 5
-    class M0,M1,M2,M3,M4,M45,M5 built
-    class M6 planned
+    class M0,M1,M2,M3,M4,M45,M5,M6 built
 ```
 
 **Total milestone effort: 26-35 focused hours for M0 to M6, without M4.5.** These are estimates, not tracked actuals, and cover design, coding, tests, documentation and review, not development time alone. **If time runs short, cut first:** briefing history screen, filters, and frontend tests beyond the main pages.

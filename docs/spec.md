@@ -1,9 +1,9 @@
 # PAIOS: MVP Technical Specification
 
 ## Context
-PAIOS is a single-user productivity app that tracks projects and tasks, supports daily planning and reviews, and produces an AI daily briefing that respects a fixed priority hierarchy. M0 to M4 are built, and so is M4.5, a visual redesign. M5, the briefing, is built too. M6 is next. The order of milestones changed after M2: daily planning and reviews became M3.
+PAIOS is a single-user productivity app that tracks projects and tasks, supports daily planning and reviews, and produces an AI daily briefing that respects a fixed priority hierarchy. M0 to M4 are built, and so is M4.5, a visual redesign. M5, the briefing, and M6, hardening, are built too. The order of milestones changed after M2: daily planning and reviews became M3.
 
-**Current state:** M0 to M5 are merged into `main`. The project runs on Java 25 with the Maven 3.10.2 wrapper, Node 24 and PostgreSQL 18, which runs locally with a `paios` database for the app and `paios_test` for tests (`scripts/setup-db.sh` creates both). `psql` is not on the PATH, so the setup script finds PostgreSQL's own copy. Docker is not used.
+**Current state:** M0 to M6 are merged into `main`. PAIOS was only tested in Chrome: Safari, Firefox and a real phone were not checked. The project runs on Java 25 with the Maven 3.10.2 wrapper, Node 24 and PostgreSQL 18, which runs locally with a `paios` database for the app and `paios_test` for tests (`scripts/setup-db.sh` creates both). `psql` is not on the PATH, so the setup script finds PostgreSQL's own copy. Docker is not used.
 
 ## 1. Requirements analysis
 
@@ -178,7 +178,7 @@ Briefing rules:
 - Titles are shown as they were when the briefing was made. Editing or deleting a task does not change old briefings, so its title stays in them.
 - Only an answer that passes every check is saved, and only saved briefings count towards the daily limit.
 
-Errors use RFC 9457 `ProblemDetail` from one `@RestControllerAdvice`: 400 validation, 404, 409 conflict, 429 daily cap, 502 AI failure, 503 AI not configured or its key refused.
+Errors use RFC 9457 `ProblemDetail` from one `@RestControllerAdvice`: 400 validation, 404, 409 conflict, 429 daily cap, 502 AI failure, 503 AI not configured or its key refused, or the database not reachable.
 
 ## 6. Folder structure
 
@@ -223,6 +223,9 @@ paios/
 | AI outage, rate limit, refusal, or the free model is withdrawn | Clear error, dashboard and focus list keep working |
 | Slow generation | Timeout and loading state, no database transaction held during the call |
 | Database not ready | Resolve in M0 before anything else |
+| Data loss | Daily backup outside the project, a restore that saves the current data first, and a question before unsaved text is left |
+| A backup reaches the public repo | Saved in the home folder, readable by the owner only |
+| Known vulnerabilities in packages | Checked in December 2026: Spring Boot 4.2.1 fixes the one that was found, in Tomcat |
 
 ## 8. Milestones
 
@@ -235,7 +238,7 @@ paios/
 | M4 | Focus policy and dashboard | Policy tests cover each rule, focus can be added to a day's plan | 5-7 |
 | M4.5 | Visual redesign, frontend only ([jarvis.md](jarvis.md)) | Every page shares the new look, all M0 to M4 features still work, nothing claims an AI ability that does not exist | Not estimated |
 | M5 | AI briefing | A real briefing is generated, saved and shown | 4-5 |
-| M6 | Hardening | Error states, README, test gaps closed | 3-4 |
+| M6 | Hardening | Error states, unsaved work, backup and restore, package check, automatic checks, README, test gaps closed | 3-4 |
 
 The hours are estimates of total milestone effort, not development time alone and not tracked actuals: design, coding, tests, documentation and your review of each milestone. M0 to M6 add up to **26-35 focused hours**. M4.5 was added after M4 and is not in that total.
 
@@ -245,8 +248,7 @@ Tests are written inside each milestone: JUnit and Mockito for services and poli
 
 **Total milestone effort: 26-35 focused hours for M0 to M6**, as estimated in section 8. It includes review, not only development. The first plan assumed two days (18-22 hours); daily planning and reviews was added after M2, so the two-day target no longer applies.
 
-- **Built:** M0 to M5 (23-31 of the estimated hours), and M4.5 (not in the estimate).
-- **Remaining:** M6 (3-4 of the estimated hours).
+- **Built:** M0 to M6, and M4.5 (not in the estimate).
 - **Not in scope:** deployment, authentication, broad frontend coverage.
 - **Cut first:** briefing history screen, filters, frontend tests beyond the main pages.
 

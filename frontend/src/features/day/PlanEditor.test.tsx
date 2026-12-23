@@ -136,3 +136,21 @@ test('prefills tomorrow with what is unfinished and saves nothing by itself', as
   fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
   expect(window.location.hash).toBe('#day/2026-01-16')
 })
+
+test('says when the unfinished tasks cannot be loaded, and can try again or give up', async () => {
+  let broken = true
+  stubApi({
+    'GET /api/days/2026-01-16': () => Response.json(day({ date: '2026-01-16' })),
+    'GET /api/days/2026-01-15': () => (broken ? new Response('{}', { status: 500 }) : Response.json(day({ tasks: [item()] }))),
+    'GET /api/tasks?sort=PRIORITY': () => Response.json([]),
+    'GET /api/focus?date=2026-01-16': () => Response.json({ date: '2026-01-16', items: [] }),
+  })
+  render(<DayPage date="2026-01-16" carry />)
+
+  expect(await screen.findByText(/Could not load the unfinished tasks/)).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument()
+  broken = false
+  fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+
+  expect(await screen.findByRole('list', { name: 'Chosen tasks' })).toHaveTextContent('Write CV')
+})

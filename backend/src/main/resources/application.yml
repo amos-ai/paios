@@ -8,6 +8,9 @@ spring:
     url: ${DB_URL:jdbc:postgresql://127.0.0.1:5432/paios}
     username: ${DB_USERNAME:paios}
     password: ${DB_PASSWORD:}
+    hikari:
+      # The default is 30 seconds, as long as the browser waits, so it would give up before we could say why.
+      connection-timeout: 5000
   jpa:
     open-in-view: false
     hibernate:
