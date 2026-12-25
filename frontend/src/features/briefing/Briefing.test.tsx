@@ -44,7 +44,7 @@ test('sends nothing until you click, and says on the button what is sent and to 
   const fetch = open()
 
   const generate = await button()
-  expect(generate).toHaveAccessibleDescription(/titles and project names to OpenRouter and NVIDIA.*Keep personal and client details out/)
+  expect(generate).toHaveAccessibleDescription(/titles and project names to Anthropic.*Keep personal and client details out/)
   await screen.findByRole('heading', { name: 'Your Focus' })
   fireEvent.focus(window)
   await screen.findByText('Online')

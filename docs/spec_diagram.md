@@ -32,7 +32,7 @@ flowchart TB
         AI["AiClient"]
         DB[("PostgreSQL 18")]
     end
-    PROVIDER["OpenRouter, while developing<br/>nvidia/nemotron-3.5-super-vl:free<br/><i>Anthropic before deployment</i>"]
+    PROVIDER["Anthropic<br/>claude-opus-5-6"]
 
     UI -->|REST / JSON| VITE
     VITE --> API
@@ -331,7 +331,7 @@ flowchart LR
         app["Backend<br/>API key from environment<br/>daily cap, max_tokens, timeout"]
         db[("PostgreSQL<br/>own role, not superuser")]
     end
-    provider["AI provider<br/>OpenRouter, NVIDIA"]
+    provider["AI provider<br/>Anthropic"]
 
     web -. blocked .-> guard
     ui --> guard --> app --> db
@@ -342,7 +342,7 @@ flowchart LR
 | Risk | Handled by |
 |---|---|
 | API key leak | Environment variable, backend only, `.env` ignored by Git |
-| Sensitive data sent to the AI provider, which may train on it | Listed fields only, a note on the button. Keep personal and client details out of task and project names |
+| Sensitive data sent to the AI provider | Listed fields only, a note on the button. Keep personal and client details out of task and project names |
 | Personal data in a public repo | No real data in seeds, fixtures or commits |
 | Prompt injection from task text | Delimited data, no tools, code owns the order |
 | Runaway use | Daily cap, `max_tokens`, no automatic generation |

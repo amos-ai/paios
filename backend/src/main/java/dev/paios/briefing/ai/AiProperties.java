@@ -19,7 +19,7 @@ public record AiProperties(
         String apiKey,
         @NotNull Duration timeout,
         @Positive int maxTokens,
-        @NotBlank String reasoningEffort) {
+        @NotBlank String effort) {
 
     public boolean hasKey() {
         return apiKey != null && !apiKey.isBlank();

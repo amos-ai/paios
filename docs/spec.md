@@ -36,7 +36,7 @@ React SPA (Vite dev proxy /api)
 Spring Boot modular monolith (bound to 127.0.0.1)
   project | task | planning | dashboard | priority | briefing
         |                                  |
-   PostgreSQL                      AiClient -> OpenRouter
+   PostgreSQL                      AiClient -> Anthropic
 ```
 
 - Each module has controller, service and repository. Modules call each other through services, never another module's repository.
@@ -51,7 +51,7 @@ Spring Boot modular monolith (bound to 127.0.0.1)
 | Spring Boot 4.2, Java 25 | Current release, matches your JDK | Boot 3.x |
 | Flyway (addition to your stack) | Versioned, reviewable schema | Hibernate `ddl-auto` |
 | Package by feature | A change stays in one folder | Top-level `controllers/`, `services/` |
-| Spring's `RestClient` for the AI provider | Already installed, uses Jackson 3 like the rest of the app, one small request to one address | A provider's SDK, Spring AI |
+| Anthropic's official Java package | Its request and error types are maintained by the provider, and voice (M7) will need its tool conversation | Spring's `RestClient` by hand, Spring AI |
 | Real PostgreSQL in tests (`paios_test` database) | Same behaviour as the app | H2 (differs), Testcontainers (needs Docker) |
 | No TanStack Query or React Router yet | The URL hash and two small hooks are enough for five pages | Redux |
 | Dark theme from named colour tokens, inline SVG for the orb and the area ring | One look to check, sharp at any size, no new packages. Reasons in [jarvis.md](jarvis.md) | Light/dark switch, component, animation or chart library |
@@ -60,15 +60,14 @@ Spring Boot modular monolith (bound to 127.0.0.1)
 ### AI integration
 The provider is hidden behind `AiClient`, so changing it does not touch the focus policy, the validation, the database or the screens.
 
-- **While developing: OpenRouter**, model `nvidia/nemotron-3.5-super-vl:free`, over plain HTTPS. The key is `OPENROUTER_API_KEY`. The provider, address and model are settings.
-- **Before deployment: Anthropic's API**, as a second `AiClient`. It is not part of M5, and neither is its SDK. Deployment also needs login and the other security work that this spec leaves out.
-- **The free model's terms** ([NVIDIA API Trial Terms](https://assets.ngc.nvidia.com/products/api-catalog/legal/NVIDIA%20API%20Trial%20Terms%20of%20Service.pdf), read in December 2026) allow testing and evaluation, not production. They forbid personal and confidential data, and let NVIDIA use what is sent to improve its models. So the app sends only when you click, says on the button what is sent and to whom, and never switches to another model by itself.
+- **Provider: Anthropic**, model `claude-opus-5-6`, through its official Java package. The key is `ANTHROPIC_API_KEY`. The model, address, thinking effort and limits are settings. Until December 2026 it was a free NVIDIA model through OpenRouter, whose terms forbade production use and personal data. Older briefings keep the name of the model that wrote them.
+- **Before deployment:** login and the other security work that this spec leaves out.
+- **Data and cost:** Anthropic keeps what is sent to this model for 30 days, and does not train on it without permission. It is a paid model ($4 per million tokens in, $20 out). So the app sends only when you click, says on the button what is sent and to whom, and never switches to another model by itself, not even when the model declines to answer.
 - **What is sent:** task titles, project names, areas, priorities, statuses, dates, whether a focus task is in today's plan, why it was chosen, and plan and area counts. Besides the focus tasks, at most 10 urgent and 10 blocked ones. `BriefingContext` lists every field, and a test fails if one is added. **Never sent:** task descriptions, project objectives, anything about Trading, outcomes and reviews.
-- **Free limits:** 20 requests a minute and 50 a day, or 1,000 a day once 10 credits have been bought. One provider serves the model, so there is no fallback.
 - **Structured output:** a JSON schema is sent with the request:
   `BriefingContent { summary, focus[{taskId, reason, nextAction}], risks[], concerns[] }`
-- **Validation after the call:** focus task ids must match the ones Java chose, in the same order, and every text must be filled in and within its length limit. OpenRouter does not promise that a schema is followed exactly, so this always runs. Refusals, truncation and invalid output are errors and are not saved. A false statement cannot be detected, so the briefing is labelled as written by AI.
-- **Reasoning is off.** On the lowest setting the free model spent 3,200 to 3,800 of its 4,000 tokens on it, took over 70 seconds and was usually cut off. Without it, a briefing takes seconds and about 260 tokens, with no visible loss, because Java has already made the decisions.
+- **Validation after the call:** focus task ids must match the ones Java chose, in the same order, and every text must be filled in and within its length limit. The provider accepts no limits on list or text length in the schema, and following it is not fully guaranteed, so this always runs. Refusals, truncation and invalid output are errors and are not saved. A false statement cannot be detected, so the briefing is labelled as written by AI.
+- **Thinking is on the lowest setting**, `low`. It cannot be switched off for this model, and Java has already made the decisions. It counts towards the limit of 16,000 tokens.
 - **Limits:** 90 seconds per attempt. One retry, for an outage or an invalid answer only, never after a timeout, a rate limit, a rejected key or a truncated answer. At most 5 saved briefings a day, one at a time.
 - **No** chat, streaming, tool use, agents, retrieval or AI memory in the MVP.
 
@@ -196,7 +195,7 @@ paios/
       planning/    # daily plans, reviews, history
       priority/    # FocusPolicy, SlotRule
       dashboard/
-      briefing/    # context, prompt, checks, saving; ai/ holds AiClient and OpenRouterAiClient
+      briefing/    # context, prompt, checks, saving; ai/ holds AiClient and AnthropicAiClient
     src/main/resources/  application.yml, db/migration/
     src/test/java/dev/paios/
   frontend/
@@ -213,14 +212,14 @@ paios/
 | Risk | Mitigation |
 |---|---|
 | API key leaks | Environment variable, backend only, `.env` ignored from the first commit |
-| Personal or client data sent to the AI provider, which may train on it | Send only an explicit list of fields, only on a click, with a note on the button. Keep personal and client details out of task and project names |
+| Personal or client data sent to the AI provider | Send only an explicit list of fields, only on a click, with a note on the button. Keep personal and client details out of task and project names |
 | Another website makes the browser generate a briefing | The endpoint accepts only JSON, which a foreign page cannot send without CORS |
 | Tests read the real key from `.env` | The test profile blanks the key and uses the fake |
 | Personal data in a public portfolio repo | No real data in seeds, fixtures or commits |
 | Unauthenticated API reached by another device or website | Bind to 127.0.0.1, no CORS, check `Host` header, JSON-only writes |
 | Prompt injection through task text | Pass tasks as delimited data, no tools, code owns the ordering, render as plain text |
 | Runaway use | Daily cap, `max_tokens`, no automatic generation, token counts stored |
-| AI outage, rate limit, refusal, or the free model is withdrawn | Clear error, dashboard and focus list keep working |
+| AI outage, rate limit, refusal, or no credit left | Clear error, dashboard and focus list keep working |
 | Slow generation | Timeout and loading state, no database transaction held during the call |
 | Database not ready | Resolve in M0 before anything else |
 | Data loss | Daily backup outside the project, a restore that saves the current data first, and a question before unsaved text is left |
@@ -263,9 +262,9 @@ Time spent reviewing each milestone so you can explain it in interviews is part 
 Approving the plan accepts these defaults. Tell me any you want changed.
 1. The three-slot focus policy in section 1.
 2. Local only, no login.
-3. For briefings, a free model through OpenRouter while developing, and Anthropic before deployment.
+3. For briefings, Anthropic. Development used a free model through OpenRouter.
 4. 26-35 focused hours of total milestone effort for M0 to M6.
 
-You will also need PostgreSQL running and an OpenRouter key in `.env` for M5. Do not paste a key into chat.
+You will also need PostgreSQL running and an Anthropic key in `.env` for the briefing. Do not paste a key into chat.
 
 On approval, the first step is saving this spec to `docs/spec.md`, then M0 only, followed by a review with you.

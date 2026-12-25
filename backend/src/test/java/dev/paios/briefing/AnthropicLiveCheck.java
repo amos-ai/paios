@@ -12,12 +12,12 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 /**
- * Asks the real model, with the app's own prompt and checks but made-up tasks. It uses the free
- * daily quota, so its name keeps it out of normal runs and it must be asked for:
- * ./mvnw test -Dtest=OpenRouterLiveCheck -Dpaios.live=true
+ * Asks the real model, with the app's own prompt and checks but made-up tasks. It costs
+ * a few cents, so its name keeps it out of normal runs and it must be asked for:
+ * ./mvnw test -Dtest=AnthropicLiveCheck -Dpaios.live=true
  */
 @EnabledIfSystemProperty(named = "paios.live", matches = "true")
-class OpenRouterLiveCheck {
+class AnthropicLiveCheck {
 
     @ParameterizedTest
     @CsvSource({
@@ -27,7 +27,7 @@ class OpenRouterLiveCheck {
         long start = System.nanoTime();
         AiReply reply;
         try {
-            reply = LiveAiClient.openRouter()
+            reply = LiveAiClient.anthropic()
                     .generate(PromptBuilder.build(ContextBuilder.build(Samples.dashboard(title))));
         } finally {
             System.out.printf("LIVE %s: %d ms%n", name, (System.nanoTime() - start) / 1_000_000);

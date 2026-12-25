@@ -3,7 +3,7 @@ import type { BackendStatus } from '../../hooks/useBackendStatus.ts'
 import type { BriefingState } from '../../hooks/useBriefing.ts'
 
 /** Shown when you point at the button. Change it together with the provider, the model or what is sent. */
-const SENT = 'Sends task titles and project names to OpenRouter and NVIDIA. Keep personal and client details out of them.'
+const SENT = 'Sends task titles and project names to Anthropic, for its Claude model. Keep personal and client details out of them.'
 
 interface Props {
   status: BackendStatus
@@ -47,7 +47,7 @@ function Offer({ status, state }: Props) {
   }
   if (!latest) return <p>AI briefing: checking…</p>
   if (!latest.configured) {
-    return <p>AI briefing: not set up. Put an OpenRouter key in .env, restart the backend and reload this page.</p>
+    return <p>AI briefing: not set up. Put an Anthropic key in .env, restart the backend and reload this page.</p>
   }
   if (latest.remainingToday === 0 && !generating) {
     return <p>AI briefing: today's limit is reached. You can generate again tomorrow.</p>

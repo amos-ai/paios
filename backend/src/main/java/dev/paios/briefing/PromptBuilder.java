@@ -10,7 +10,7 @@ import tools.jackson.databind.json.JsonMapper;
 final class PromptBuilder {
 
     /** Raise this whenever the instructions or the schema change, so that stored briefings can be compared. */
-    static final int VERSION = 1;
+    static final int VERSION = 2;
 
     private static final String INSTRUCTIONS = """
             You write a short daily briefing for one person, from the JSON in the user message.
@@ -36,8 +36,8 @@ final class PromptBuilder {
             """.formatted(ResponseValidator.MAX_ITEMS);
 
     private static final Map<String, Object> TEXT = Map.of("type", "string");
-    private static final Map<String, Object> TEXTS =
-            Map.of("type", "array", "items", TEXT, "maxItems", ResponseValidator.MAX_ITEMS);
+    /** The provider refuses a schema that limits a list, so the instructions ask for it and ResponseValidator checks. */
+    private static final Map<String, Object> TEXTS = Map.of("type", "array", "items", TEXT);
     private static final Map<String, Object> SCHEMA = object(Map.of(
             "summary", TEXT,
             "focus", Map.of("type", "array", "items", object(Map.of(
@@ -53,7 +53,7 @@ final class PromptBuilder {
     }
 
     static AiRequest build(BriefingContext context) {
-        return new AiRequest(INSTRUCTIONS, JSON.writeValueAsString(context), "daily_briefing", SCHEMA);
+        return new AiRequest(INSTRUCTIONS, JSON.writeValueAsString(context), SCHEMA);
     }
 
     private static Map<String, Object> object(Map<String, Object> properties) {

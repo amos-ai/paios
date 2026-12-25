@@ -68,11 +68,11 @@ The same picks appear as suggestions when you edit a plan, judged on the day you
 ## AI briefing
 **Generate briefing** asks an AI to explain today's focus: a summary, a reason and a next step for each task, risks, and doubts about the order. **PAIOS chooses the tasks and their order.** An answer that changes either is rejected. The AI cannot change anything, and it can be wrong.
 
-**Setup:** put an [OpenRouter](https://openrouter.ai) key in `.env` as `OPENROUTER_API_KEY` and restart the backend. Without one, everything else works. Never commit or share the key.
+**Setup:** put an [Anthropic](https://platform.claude.com) API key in `.env` as `ANTHROPIC_API_KEY` and restart the backend. Without one, everything else works. Never commit or share the key.
 
-**What leaves your computer:** nothing until you click. Then the titles, project names, areas, priorities, statuses and dates of your focus, urgent and blocked tasks, whether a focus task is in today's plan and why it was chosen, and plan and area counts go to OpenRouter and NVIDIA. Never sent: descriptions, project objectives, outcomes, reviews and anything about Trading.
+**What leaves your computer:** nothing until you click. Then the titles, project names, areas, priorities, statuses and dates of your focus, urgent and blocked tasks, whether a focus task is in today's plan and why it was chosen, and plan and area counts go to Anthropic. Never sent: descriptions, project objectives, outcomes, reviews and anything about Trading.
 
-**The free model is for development and testing only.** Its terms forbid personal and confidential data, and NVIDIA may use what is sent to improve its models. Keep such details out of task and project names.
+**Cost and data:** Claude Opus 5.6 is a paid model, and a briefing usually costs a few cents. Set a monthly spending limit in the Claude Console. Anthropic keeps what is sent to this model for 30 days and does not train on it without your permission. Still, keep client and personal details out of task and project names.
 
 **Limits:** five saved briefings a day, one at a time. It usually takes seconds, and about three minutes at worst. The latest briefing stays on the dashboard, where you can minimize it. It says when it is from an earlier day or your focus has changed since.
 
@@ -138,8 +138,8 @@ The files hold your reviews in readable form and are on the same disk as the dat
 | "The database cannot be reached" | Start PostgreSQL. The backend reconnects by itself |
 | The backend stops with "password authentication failed" | `DB_PASSWORD` in `.env` differs from the one used with `setup-db.sh` |
 | The backend stops with "Port 8080 was already in use" | Another copy is running. Stop it first |
-| "AI briefing: not set up" | Set `OPENROUTER_API_KEY` in `.env` and restart the backend |
-| "The AI provider's request limit is reached" | Wait. The free model allows 20 requests a minute and 50 a day |
+| "AI briefing: not set up" | Set `ANTHROPIC_API_KEY` in `.env` and restart the backend |
+| "The AI provider's request limit is reached" | Wait, and check the spending limit in the Claude Console |
 | "The daily backup failed" | The reason is in `~/PAIOS-backups/daily.log`. After moving the project, run `schedule-backup.sh` again |
 
 ## Test
